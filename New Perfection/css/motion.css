@@ -90,10 +90,10 @@
     border-bottom: 1px solid rgba(245, 237, 224, .08);
     font-family: var(--serif);
     font-size: 28px;
-    font-weight: 400;
+    
     letter-spacing: .02em;
     line-height: 1.15;
-    color: #f5ede0;
+    color: #f5ede0;font-weight:550;font-variation-settings:"opsz" 9;
   }
   .enhanced #main-navigation.is-open > * { animation: menu-in 520ms cubic-bezier(.22, 1, .36, 1) both; }
   .enhanced #main-navigation.is-open > :nth-child(2) { animation-delay: 40ms; }

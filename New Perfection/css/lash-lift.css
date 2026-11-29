@@ -162,7 +162,7 @@ html.motion-armed .svc-lashlift .brow-cta-copy { opacity: 0 }
   font-size: 31px;
   line-height: 1.05;
   color: var(--muted);
-  transition: color 180ms ease, border-color 180ms ease
+  transition: color 180ms ease, border-color 180ms ease;font-weight:550;font-variation-settings:"opsz" 9;
 }
 .ll-option small {
   display: block;
@@ -222,10 +222,10 @@ html.motion-armed .svc-lashlift .brow-cta-copy { opacity: 0 }
 .ll-profile h3 {
   margin-top: 18px;
   font-family: var(--serif);
-  font-weight: 400;
+  
   font-size: clamp(30px, 3vw, 44px);
   line-height: 1.08;
-  letter-spacing: -.5px
+  letter-spacing: -.5px;font-weight:550;font-variation-settings:"opsz" 9;
 }
 .ll-profile-description {
   margin-top: 16px;
