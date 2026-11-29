@@ -73,7 +73,7 @@ export function ensureIdempotencyKey(current, uuid = () => globalThis.crypto.ran
 
 const trimmed = (value) => (typeof value === 'string' ? value.trim() : '');
 
-// Apple Pay, Google Pay and Cash App Pay show this total on their own sheet.
+// Apple Pay and Cash App Pay show this total on their own sheet.
 // It comes from the server quote; the server still charges its own amount.
 export function buildPaymentRequest(deposit) {
   return {
@@ -328,7 +328,6 @@ export function renderReview({ service, details = {}, timeLabel = '', turnstile 
       // main.js reveals each wallet the browser supports; unsupported ones stay hidden.
       + '<div class="bk-wallets" id="bk-wallets" hidden>'
       + '<button type="button" class="bk-wallet bk-apple-pay" id="bk-apple-pay" lang="en" aria-label="Pay with Apple Pay" hidden></button>'
-      + '<div class="bk-wallet" id="bk-google-pay" hidden></div>'
       + '<div class="bk-wallet" id="bk-cash-app-pay" hidden></div>'
       + '<p class="bk-wallet-or"><span>or pay with card</span></p>'
       + '</div>'

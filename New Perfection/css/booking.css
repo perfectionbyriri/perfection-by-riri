@@ -1898,7 +1898,7 @@
   min-height: 90px;
 }
 
-/* Apple Pay, Google Pay and Cash App Pay above the card field (main.js reveals
+/* Apple Pay and Cash App Pay above the card field (main.js reveals
    only the wallets this browser can use). Each button is 48px tall. */
 .bk-wallets {
   display: grid;
@@ -1914,11 +1914,6 @@
 .bk-wallet {
   min-height: 48px;
   width: 100%;
-}
-
-/* Google Pay fills its slot (buttonSizeMode: fill), so the slot sets the height. */
-#bk-google-pay {
-  height: 48px;
 }
 
 .bk-apple-pay {

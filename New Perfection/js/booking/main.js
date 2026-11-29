@@ -712,7 +712,7 @@ if (app) {
     }
   }
 
-  // Apple Pay, Google Pay and Cash App Pay sit above the card field. Each one
+  // Apple Pay and Cash App Pay sit above the card field. Each one
   // the browser or account cannot offer throws and simply stays hidden; the
   // card field always works on its own.
   async function mountWallets(payments, service) {
@@ -744,19 +744,6 @@ if (app) {
         reveal(button);
       }
     } catch { /* Apple Pay is offered only in Safari on a verified domain. */ }
-
-    try {
-      const googlePay = await payments.googlePay(request);
-      if (keep(googlePay)) {
-        await googlePay.attach('#bk-google-pay', { buttonColor: 'black', buttonSizeMode: 'fill', buttonType: 'long', buttonRadius: 0 });
-        const slot = box.querySelector('#bk-google-pay');
-        slot.addEventListener('click', () => {
-          if (!walletGate()) return;
-          submitBooking(() => googlePay.tokenize().then(readWalletToken));
-        });
-        reveal(slot);
-      }
-    } catch { /* Google Pay is not available in this browser. */ }
 
     try {
       const cashAppPay = await payments.cashAppPay(request, { redirectURL: window.location.href });

@@ -269,17 +269,17 @@ test('readWalletToken accepts only an OK token, stays quiet on a cancel and asks
   assert.equal(readWalletToken({ status: 'OK' }).ok, false);
 });
 
-test('the deposit block reserves hidden Apple Pay, Google Pay and Cash App Pay slots above the card field', () => {
+test('the deposit block reserves hidden Apple Pay and Cash App Pay slots above the card field', () => {
   const html = renderReview({ service: lashLift, details, timeLabel: 'x' });
   assert.match(html, /<div class="bk-wallets" id="bk-wallets" hidden>/);
   assert.match(html, /<button type="button" class="bk-wallet bk-apple-pay" id="bk-apple-pay" lang="en" aria-label="Pay with Apple Pay" hidden><\/button>/);
-  assert.match(html, /<div class="bk-wallet" id="bk-google-pay" hidden><\/div>/);
+  assert.doesNotMatch(html, /google-pay/i);
   assert.match(html, /<div class="bk-wallet" id="bk-cash-app-pay" hidden><\/div>/);
   assert.match(html, /or pay with card/);
   assert.ok(html.indexOf('id="bk-wallets"') < html.indexOf('id="bk-card"'));
   assert.match(html, /Deposit &middot; \$50\.00<\/h3>/);
   const free = renderReview({ service: shaping, details, timeLabel: 'x' });
-  assert.doesNotMatch(free, /bk-wallets|bk-apple-pay|bk-google-pay|bk-cash-app-pay/);
+  assert.doesNotMatch(free, /bk-wallets|bk-apple-pay|bk-cash-app-pay/);
 });
 
 const CATALOG = { groups: [{ key: 'lash-lift', services: [lashLift] }] };
