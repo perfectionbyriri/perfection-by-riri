@@ -117,6 +117,32 @@ test('the CSP lets the existing Google Analytics and Google Ads tags send their 
   assert.ok(allows('script-src', 'googleads.g.doubleclick.net'), 'script-src googleads.g.doubleclick.net (Ads view-through)');
 });
 
+// Cloudflare rejects the whole deploy when one _headers line is longer than
+// 2000 characters (Workers Builds error code 100324, seen 2026-11-29).
+test('every _headers line stays within the Cloudflare 2000-character limit', () => {
+  for (const [index, line] of read('_headers').split('\n').entries()) {
+    assert.ok(line.length <= 2000, `_headers line ${index + 1} is ${line.length} characters`);
+  }
+});
+
+// Google Pay and Cash App Pay hosts from the same Square CSP page (checked
+// 2026-11-29). Sandbox Cash App hosts and its analytics host are left out to
+// stay under the line limit: production loads Cash App from kit.cash.app.
+test('the CSP lets the Google Pay and Cash App Pay buttons load in production', () => {
+  const csp = cspDirectives(headersFor('/book/*')['content-security-policy']);
+  const required = {
+    'script-src': ['https://pay.google.com', 'https://kit.cash.app'],
+    'frame-src': ['https://pay.google.com', 'https://kit.cash.app'],
+    'style-src': ['https://kit.cash.app'],
+    'connect-src': ['https://google.com', 'https://pay.google.com'],
+    'img-src': ['https://www.gstatic.com', 'https://api.cash.app', 'https://franklin-assets.s3.amazonaws.com'],
+    'font-src': ['https://cash-f.squarecdn.com']
+  };
+  for (const [directive, hosts] of Object.entries(required)) {
+    for (const host of hosts) assert.ok(csp[directive]?.includes(host), `${directive} ${host}`);
+  }
+});
+
 test('CSP allows the Meta Pixel hosts and nothing broader', () => {
   const csp = cspDirectives(headersFor('/book/*')['content-security-policy']);
   assert.ok(csp['script-src'].includes('https://connect.facebook.net'), 'script-src connect.facebook.net');
