@@ -80,3 +80,44 @@ test('meta-pixel.js runs only on perfectionbyriri.com', () => {
   assert.equal(JSON.stringify(live.fbq.queue.map((args) => Array.from(args))), JSON.stringify([['init', '1864195751687018'], ['track', 'PageView']]));
 });
 
+
+// Meta Contact on tel: clicks (docs/superpowers/specs/2026-11-29-meta-funnel-capi-design.md).
+function runAnalyticsClick(href, { withGtag = true } = {}) {
+  const gtagCalls = [];
+  const fbqCalls = [];
+  let listener = null;
+  const document = { addEventListener: (type, fn) => { if (type === 'click') listener = fn; } };
+  const window = { location: { hostname: 'perfectionbyriri.com' }, fbq: (...args) => fbqCalls.push(args) };
+  if (withGtag) window.gtag = (...args) => gtagCalls.push(args);
+  vm.runInContext(read('js/analytics.js'), vm.createContext({ window, document }));
+  const link = {
+    href: `https://perfectionbyriri.com/${href}`,
+    hasAttribute: () => false,
+    getAttribute: (name) => (name === 'href' ? href : null),
+    closest: (selector) => (selector === 'a[href]' ? link : null)
+  };
+  listener({ target: { closest: link.closest } });
+  return { gtagCalls: JSON.parse(JSON.stringify(gtagCalls)), fbqCalls: JSON.parse(JSON.stringify(fbqCalls)) };
+}
+
+test('a tel: click sends Meta Contact once and still sends GA4 phone_click', () => {
+  const { gtagCalls, fbqCalls } = runAnalyticsClick('tel:+14258450045');
+  assert.deepEqual(fbqCalls, [['track', 'Contact']]);
+  assert.equal(gtagCalls[0][1], 'phone_click');
+});
+
+test('Meta Contact still fires when the Google tag is blocked', () => {
+  assert.deepEqual(runAnalyticsClick('tel:+14258450045', { withGtag: false }).fbqCalls, [['track', 'Contact']]);
+});
+
+test('a non-tel click sends no Meta event', () => {
+  assert.deepEqual(runAnalyticsClick('faq/').fbqCalls, []);
+});
+
+test('main.js sends ViewContent and InitiateCheckout next to the GA4 funnel events', () => {
+  const source = read('js/booking/main.js');
+  const views = source.match(/trackFunnel\('booking_view_service'[^\n]*\n[^\n]*sendMetaFunnel\('ViewContent'/g) ?? [];
+  assert.equal(views.length, (source.match(/trackFunnel\('booking_view_service'/g) ?? []).length);
+  assert.ok(views.length >= 2, 'service select and deep link');
+  assert.match(source, /trackFunnel\('booking_begin_checkout'[^\n]*\n[^\n]*sendMetaFunnel\('InitiateCheckout'/);
+});

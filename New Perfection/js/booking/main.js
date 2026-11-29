@@ -12,6 +12,7 @@ import {
 } from './checkout.js';
 import { renderActionBar } from './action-bar.js';
 import { buildIcs, confirmedPath, fireConfirmation, renderConfirmation, trackFunnel } from './confirm.js';
+import { sendMetaFunnel } from './ad-tags.js';
 import { renderCatalogUnavailable, renderServices } from './render-services.js';
 import { defaultDay, renderSlotsError, renderSlotsLoading, renderWeek, slotsErrorText } from './render-slots.js';
 import { renderDetails, renderErrorSummary } from './render-details.js';
@@ -363,6 +364,7 @@ if (app) {
     syncContinue();
     updateSummary();
     trackFunnel('booking_view_service', { service_id: id }, window.gtag);
+    sendMetaFunnel('ViewContent', { service_id: id, key: id }, window.fbq);
     announce(`${service.name} selected.`);
   }
 
@@ -921,6 +923,7 @@ if (app) {
     elements.step.setAttribute('aria-busy', 'false');
     if (focus) focusTitle();
     trackFunnel('booking_begin_checkout', { service_id: service.service_id }, window.gtag);
+    sendMetaFunnel('InitiateCheckout', { service_id: service.service_id, value_cents: service.deposit?.total_cents, key: state.get().idempotencyKey }, window.fbq);
     mountTurnstile();
     mountCard(service);
   }
@@ -1214,6 +1217,7 @@ if (app) {
     const link = resolveDeepLink(parseDeepLink(window.location.search), result.data);
     state.set({ serviceId: link.serviceId, focusGroup: link.group });
     if (link.serviceId) trackFunnel('booking_view_service', { service_id: link.serviceId }, window.gtag);
+    if (link.serviceId) sendMetaFunnel('ViewContent', { service_id: link.serviceId, key: link.serviceId }, window.fbq);
     updateSummary();
     try { window.history.replaceState({ step: 1 }, '', window.location.href); } catch { /* ignore */ }
     renderStep1();
