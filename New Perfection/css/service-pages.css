@@ -592,8 +592,8 @@ html.motion-armed .svc-pmu .pmu-cta-copy { opacity: 0 }
 .svc-pmu .pmu-touchups > h3 {
   font-family: var(--serif);
   font-size: 31px;
-  font-weight: 400;
-  line-height: 1.1
+  
+  line-height: 1.1;font-weight:550;font-variation-settings:"opsz" 9;
 }
 .svc-pmu .pmu-price-list {
   list-style: none;
@@ -614,10 +614,10 @@ html.motion-armed .svc-pmu .pmu-cta-copy { opacity: 0 }
   display: block;
   font-family: var(--serif);
   font-size: 27px;
-  font-weight: 400;
+  
   line-height: 1.08;
   letter-spacing: -.25px;
-  transition: color 250ms ease
+  transition: color 250ms ease;font-weight:550;font-variation-settings:"opsz" 9;
 }
 @media (hover:hover) and (pointer:fine) {
   .svc-pmu .pmu-price-list li:hover .pmu-price-copy strong { color: var(--gold) }
@@ -709,8 +709,8 @@ html.motion-armed .svc-pmu .pmu-cta-copy { opacity: 0 }
 .svc-pmu .pmu-standard-head h2 {
   font-family: var(--serif);
   font-size: 31px;
-  font-weight: 400;
-  line-height: 1
+  
+  line-height: 1;font-weight:550;font-variation-settings:"opsz" 9;
 }
 .svc-pmu .pmu-standard-list {
   list-style: none;
@@ -945,7 +945,7 @@ html.motion-armed .svc-pmu .pmu-cta-copy { opacity: 0 }
   font-size: 32px;
   font-style: italic;
   line-height: 1.3;
-  letter-spacing: .2px
+  letter-spacing: .2px;font-weight:550;font-variation-settings:"opsz" 9;
 }
 @media (hover:hover) and (pointer:fine) {
   .svc-pmu .pmu-result:hover .pmu-result-media img { transform: scale(1.018) }
@@ -1339,11 +1339,11 @@ html.motion-armed .svc-pmu .pmu-cta-copy { opacity: 0 }
 .brow-service-info { min-width: 0 }
 .brow-service-name {
   font-family: var(--serif);
-  font-weight: 400;
+  
   font-size: 30px;
   line-height: 1.05;
   letter-spacing: .3px;
-  transition: color 250ms ease
+  transition: color 250ms ease;font-weight:550;font-variation-settings:"opsz" 9;
 }
 @media (hover:hover) and (pointer:fine) {
   .brow-service:hover .brow-service-name { color: var(--gold) }
@@ -1441,11 +1441,11 @@ html.motion-armed .svc-pmu .pmu-cta-copy { opacity: 0 }
 }
 .brow-col-title {
   font-family: var(--serif);
-  font-weight: 400;
+  
   font-size: 40px;
   line-height: 1.06;
   letter-spacing: -.7px;
-  margin-top: 18px
+  margin-top: 18px;font-weight:550;font-variation-settings:"opsz" 9;
 }
 .brow-list {
   list-style: none;

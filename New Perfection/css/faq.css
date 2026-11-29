@@ -167,10 +167,10 @@
 .faq-service-head { position: relative; margin-bottom: 20px }
 .faq-service-title {
   font-family: var(--serif);
-  font-weight: 400;
+  
   font-size: 26px;
   line-height: 1.12;
-  letter-spacing: -.2px
+  letter-spacing: -.2px;font-weight:550;font-variation-settings:"opsz" 9;
 }
 .faq-service-title-lg { font-size: 46px; letter-spacing: -.6px }
 

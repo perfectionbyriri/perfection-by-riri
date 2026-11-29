@@ -63,7 +63,7 @@ html.motion-armed .home .home-services { opacity: 0; }
   text-transform: uppercase;
   /* Quiet but legible: 3.3:1 on ivory (WCAG AA for large text). */
   color: #8a857c;
-  transition: color 500ms cubic-bezier(.22, 1, .36, 1);
+  transition: color 500ms cubic-bezier(.22, 1, .36, 1);font-weight:550;font-variation-settings:"opsz" 9;
 }
 .home-svc-desc {
   font-size: 11px;
@@ -146,7 +146,7 @@ html.motion-armed .home .home-services { opacity: 0; }
   font-family: var(--serif);
   font-size: clamp(22px, 2vw, 28px);
   line-height: 1.05;
-  text-transform: uppercase;
+  text-transform: uppercase;font-weight:550;font-variation-settings:"opsz" 9;
 }
 
 
@@ -320,7 +320,7 @@ html.motion-armed .home .home-services { opacity: 0; }
   font-size: clamp(24px, 2.2vw, 30px);
   line-height: 1;
   letter-spacing: .01em;
-  text-transform: uppercase;
+  text-transform: uppercase;font-weight:550;font-variation-settings:"opsz" 9;
 }
 .trust-mq-label {
   font-size: 11px;

@@ -93,11 +93,11 @@
 .contact-column + .contact-column { border-left: 1px solid var(--line) }
 .contact-column-title {
   font-family: var(--serif);
-  font-weight: 400;
+  
   font-size: 26px;
   line-height: 1.12;
   letter-spacing: -.2px;
-  margin-bottom: 20px
+  margin-bottom: 20px;font-weight:550;font-variation-settings:"opsz" 9;
 }
 
 /* Contact rows · pure typographic hierarchy on hairlines, in the editorial
@@ -125,12 +125,12 @@
   display: block;
   margin-top: 12px;
   font-family: var(--serif);
-  font-weight: 400;
+  
   font-size: 28px;
   line-height: 1.28;
   letter-spacing: .2px;
   color: var(--ink);
-  font-style: normal
+  font-style: normal;font-weight:550;font-variation-settings:"opsz" 9;
 }
 /* Value links reuse the service rows' hover exactly: gold, 250ms ease,
    fine-pointer only (service-pages.css .brow-service-name pattern). */
