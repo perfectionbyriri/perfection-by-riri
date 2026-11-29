@@ -125,22 +125,23 @@ test('every _headers line stays within the Cloudflare 2000-character limit', () 
   }
 });
 
-// Google Pay and Cash App Pay hosts from the same Square CSP page (checked
-// 2026-11-29). Sandbox Cash App hosts and its analytics host are left out to
-// stay under the line limit: production loads Cash App from kit.cash.app.
-test('the CSP lets the Google Pay and Cash App Pay buttons load in production', () => {
+// Cash App Pay hosts from the same Square CSP page (checked 2026-11-29).
+// Sandbox Cash App hosts are left out to stay under the line limit:
+// production loads Cash App from kit.cash.app. Google Pay is not offered.
+test('the CSP lets the Cash App Pay button load in production and leaves Google Pay out', () => {
   const csp = cspDirectives(headersFor('/book/*')['content-security-policy']);
   const required = {
-    'script-src': ['https://pay.google.com', 'https://kit.cash.app'],
-    'frame-src': ['https://pay.google.com', 'https://kit.cash.app'],
+    'script-src': ['https://kit.cash.app'],
+    'frame-src': ['https://kit.cash.app'],
     'style-src': ['https://kit.cash.app'],
-    'connect-src': ['https://google.com', 'https://pay.google.com'],
-    'img-src': ['https://www.gstatic.com', 'https://api.cash.app', 'https://franklin-assets.s3.amazonaws.com'],
+    'connect-src': ['https://api.lab.amplitude.com'],
+    'img-src': ['https://api.cash.app', 'https://franklin-assets.s3.amazonaws.com'],
     'font-src': ['https://cash-f.squarecdn.com']
   };
   for (const [directive, hosts] of Object.entries(required)) {
     for (const host of hosts) assert.ok(csp[directive]?.includes(host), `${directive} ${host}`);
   }
+  assert.ok(!Object.values(csp).flat().some((source) => source.includes('pay.google.com')), 'no Google Pay host');
 });
 
 test('CSP allows the Meta Pixel hosts and nothing broader', () => {
