@@ -100,6 +100,13 @@ try {
   assert.equal(schedules[0][2].value, 50);
   assert.doesNotMatch(JSON.stringify(fbq), /example\.com|4258450045/);
   ok('one Schedule with eventID = booking id, no contact data to Meta');
+  const views = fbq.filter((c) => c[0] === 'track' && c[1] === 'ViewContent');
+  assert.equal(views.length, 1, 'one ViewContent');
+  assert.deepEqual(views[0][2], { content_ids: [SERVICE] });
+  const checkouts = fbq.filter((c) => c[0] === 'track' && c[1] === 'InitiateCheckout');
+  assert.equal(checkouts.length, 1, 'one InitiateCheckout');
+  assert.deepEqual(checkouts[0][2], { value: 50, currency: 'USD', content_ids: [SERVICE] });
+  ok('one ViewContent and one InitiateCheckout (value 50), no contact data');
 
   assert.deepEqual(csp, [], 'no CSP violations');
   ok('no CSP violations');

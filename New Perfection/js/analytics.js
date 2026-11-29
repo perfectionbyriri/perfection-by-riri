@@ -3,7 +3,12 @@
 // Measure intent on the site: booking_click fires on links to the /book/ flow.
 document.addEventListener('click', (event) => {
   const link = event.target.closest('a[href]');
-  if (!link || typeof window.gtag !== 'function') return;
+  if (!link) return;
+  // Meta Contact on a phone tap; works even when the Google tag is blocked.
+  if (link.getAttribute('href').toLowerCase().startsWith('tel:') && typeof window.fbq === 'function') {
+    try { window.fbq('track', 'Contact'); } catch (error) { /* the pixel must never break the page */ }
+  }
+  if (typeof window.gtag !== 'function') return;
 
   let eventName;
   if (link.hasAttribute('data-booking-url')) eventName = 'booking_click';

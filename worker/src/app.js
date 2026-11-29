@@ -11,6 +11,7 @@
 import sourceMeta from '../config/services-meta.json' with { type: 'json' };
 import { createAlerts } from './alerts.js';
 import { createAppointmentService } from './appointments.js';
+import { buildScheduleEvent, capiEnabled, sendScheduleEvent } from './meta-capi.js';
 import { createCatalogService, metaForMock } from './catalog.js';
 import { loadConfig } from './config.js';
 import { createCustomerResolver, syncCustomerIndex } from './customers.js';
@@ -78,6 +79,35 @@ export function buildApp(env = {}, deps = {}) {
   const cache = deps.cache ?? (typeof caches !== 'undefined' ? caches.default : null);
   const sendEmail = deps.sendEmail ?? ((message) => env.ALERT_EMAIL.send(message));
   const rateLimiter = deps.rateLimiter ?? defaultRateLimiter(env);
+  const capiLog = deps.log ?? log;
+  const metaCapiOn = deps.metaCapiEnabled ?? capiEnabled(config);
+  const sendMetaSchedule = deps.sendMetaSchedule ?? ((event) => sendScheduleEvent(event, {
+    fetch: fetchImpl, token: config.metaCapiToken, graphVersion: config.metaGraphVersion,
+    testEventCode: config.metaTestEventCode, log: capiLog
+  }));
+
+  // Server-side Meta Schedule for a confirmed paid booking (meta-capi.js). Runs
+  // after the response through waitUntil; nothing here can fail the booking.
+  function scheduleMetaEvent(request, body, result, ctx) {
+    if (!metaCapiOn) return;
+    const confirmed = result?.booking?.status === 'CONFIRMED' && ['captured', 'none'].includes(result?.deposit?.status);
+    if (!confirmed) return;
+    const bookingId = result.booking.id;
+    const task = (async () => {
+      try {
+        const event = await buildScheduleEvent({
+          bookingId, serviceId: body.service_id, valueCents: result.deposit.total_cents,
+          email: body.customer?.email, phone: body.customer?.phone,
+          ip: request.headers.get('CF-Connecting-IP'), userAgent: request.headers.get('User-Agent'),
+          cookieHeader: request.headers.get('Cookie'), now: now()
+        });
+        await sendMetaSchedule(event);
+      } catch {
+        capiLog('meta_capi_failed', { booking_id: bookingId, status: 'error' });
+      }
+    })();
+    if (typeof ctx?.waitUntil === 'function') ctx.waitUntil(task);
+  }
   const turnstileVerify = deps.turnstileVerify ?? defaultTurnstile(fetchImpl, config?.turnstileSecretKey);
 
   const mockState = createMockState();
@@ -150,7 +180,7 @@ export function buildApp(env = {}, deps = {}) {
     }
   }
 
-  async function handleApi(request, url) {
+  async function handleApi(request, url, ctx) {
     if (configError) throw configError;
     const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
     const route = `${request.method} ${url.pathname}`;
@@ -191,6 +221,7 @@ export function buildApp(env = {}, deps = {}) {
         throw new BookingError('TURNSTILE_FAILED');
       }
       const { status, body: result } = await stack(scenarioFor(request)).appointments.create(body);
+      if (status === 201) scheduleMetaEvent(request, body, result, ctx);
       return json(result, status, { 'Cache-Control': 'no-store' });
     }
 
@@ -198,13 +229,13 @@ export function buildApp(env = {}, deps = {}) {
   }
 
   return {
-    async fetch(request) {
+    async fetch(request, ctx) {
       const url = new URL(request.url);
       if (!url.pathname.startsWith('/api/')) {
         return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
       }
       try {
-        return await handleApi(request, url);
+        return await handleApi(request, url, ctx);
       } catch (err) {
         if (!(err instanceof BookingError)) log('request_failed', { route: url.pathname, error: err?.name ?? 'Error' });
         return errorResponse(err);

@@ -19,7 +19,8 @@
   // unaffected. Local development overrides these through .dev.vars.
   // Secrets (wrangler secret put): SETMORE_REFRESH_TOKEN, SQUARE_ACCESS_TOKEN,
   // CUSTOMER_HASH_SECRET, TURNSTILE_SECRET_KEY, SALON_ALERT_EMAIL (kept out of
-  // this public file because it is a personal address).
+  // this public file because it is a personal address), META_CAPI_TOKEN, and
+  // META_TEST_EVENT_CODE only while checking Events Manager > Test events.
   "vars": {
     "ENVIRONMENT": "production",
     "ALLOWED_ORIGINS": "https://perfectionbyriri.com",
@@ -38,7 +39,9 @@
     "CARD_FEE_BASIS_POINTS": "0",
     "ALERT_FROM_EMAIL": "booking-alerts@perfectionbyriri.com",
     // Public Turnstile site key (widget "perfectionbyriri.com booking").
-    "TURNSTILE_SITE_KEY": "0x4AAAAAAGX_sE_ou1tTm2QJ"
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGX_sE_ou1tTm2QJ",
+    // Meta Conversions API version (worker/src/meta-capi.js).
+    "META_GRAPH_VERSION": "v26.0"
   },
   // No id: Wrangler provisions the namespace on deploy (automatic provisioning).
   "kv_namespaces": [
