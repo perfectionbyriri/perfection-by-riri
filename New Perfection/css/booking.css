@@ -287,6 +287,9 @@
   transform: scaleX(1);
 }
 
+/* Step names in the progress bar are set in capitals (owner request 2026-11-29). */
+.bk-progress-label { text-transform: uppercase; letter-spacing: .06em; }
+
 .bk-progress-item[data-goto-step] { cursor: pointer; }
 .bk-progress-item[data-goto-step] .bk-progress-label {
   display: inline-flex;
@@ -325,7 +328,7 @@
   font-size: var(--fs-h3);
   font-weight: 400;
   line-height: 1.2;
-  text-transform: none;
+  text-transform: uppercase;
   color: var(--bk-ink);
 }
 
