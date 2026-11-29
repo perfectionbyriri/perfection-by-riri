@@ -31,11 +31,14 @@
     "SQUARE_ENVIRONMENT": "production",
     // Public Square IDs (Production). The access token is a secret.
     "SQUARE_APPLICATION_ID": "sq0idp-O2nVsfOEplKu5f7faIMXjA",
+    "SQUARE_LOCATION_ID": "L555XVD7KKCPC",
     "SQUARE_VERSION": "2026-11-18",
     "SQUARE_DELAY_DURATION": "PT48H",
     "DEPOSIT_AMOUNT_CENTS": "5000",
     "CARD_FEE_BASIS_POINTS": "0",
-    "ALERT_FROM_EMAIL": "booking-alerts@perfectionbyriri.com"
+    "ALERT_FROM_EMAIL": "booking-alerts@perfectionbyriri.com",
+    // Public Turnstile site key (widget "perfectionbyriri.com booking").
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGX_sE_ou1tTm2QJ"
   },
   // No id: Wrangler provisions the namespace on deploy (automatic provisioning).
   "kv_namespaces": [
