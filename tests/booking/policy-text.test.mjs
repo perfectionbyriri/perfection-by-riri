@@ -68,3 +68,8 @@ test('privacy names Google Ads conversion tracking and the Meta Pixel', () => {
 test('the booking paragraph no longer says the details are used only for Setmore', () => {
   assert.doesNotMatch(privacy.main, /only to create and manage your appointment/);
 });
+
+test('privacy says hashed contact data goes to Google and Meta, and the pixel measures booking steps', () => {
+  assert.match(privacy.main, /sent to Google and Meta in hashed form/);
+  assert.match(privacy.main, /visits, booking steps and completed bookings/);
+});
