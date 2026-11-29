@@ -18,7 +18,8 @@
   // /api/booking/* request answers 500 MISCONFIGURED and static pages are
   // unaffected. Local development overrides these through .dev.vars.
   // Secrets (wrangler secret put): SETMORE_REFRESH_TOKEN, SQUARE_ACCESS_TOKEN,
-  // CUSTOMER_HASH_SECRET, TURNSTILE_SECRET_KEY.
+  // CUSTOMER_HASH_SECRET, TURNSTILE_SECRET_KEY, SALON_ALERT_EMAIL (kept out of
+  // this public file because it is a personal address).
   "vars": {
     "ENVIRONMENT": "production",
     "ALLOWED_ORIGINS": "https://perfectionbyriri.com",
@@ -28,6 +29,8 @@
     "SETMORE_ACCOUNT_ID": "1a47bbdd-c70e-402d-9bcb-1c739d6752ae",
     "SETMORE_PROVIDER_ID": "b0bfa3b4-b043-4cec-b841-017a716974fd",
     "SQUARE_ENVIRONMENT": "production",
+    // Public Square IDs (Production). The access token is a secret.
+    "SQUARE_APPLICATION_ID": "sq0idp-O2nVsfOEplKu5f7faIMXjA",
     "SQUARE_VERSION": "2026-11-18",
     "SQUARE_DELAY_DURATION": "PT48H",
     "DEPOSIT_AMOUNT_CENTS": "5000",
