@@ -11,10 +11,10 @@ const CODES = {
   TURNSTILE_FAILED: { status: 403, message: 'We could not verify this request. Please refresh the page and try again.' },
   FORBIDDEN_ORIGIN: { status: 403, message: 'This request is not allowed.' },
   NOT_FOUND: { status: 404, message: 'Not found.' },
-  PAYMENT_DECLINED: { status: 402, message: 'Your card was declined. Please try another card.' },
+  PAYMENT_DECLINED: { status: 402, message: 'Your payment was declined. Please try another card or payment method.' },
   SLOT_TAKEN: { status: 409, message: 'That time was just booked by someone else. Please choose another time.' },
   IN_PROGRESS: { status: 409, message: 'Your booking is already being processed. Please wait a moment.' },
-  ATTEMPT_ENDED: { status: 409, message: 'This booking attempt has ended and your card was not charged. Please try again.' },
+  ATTEMPT_ENDED: { status: 409, message: 'This booking attempt has ended and you were not charged. Please try again.' },
   RATE_LIMITED: { status: 429, message: 'Too many attempts. Please wait a few minutes and try again.' },
   UPSTREAM_UNAVAILABLE: { status: 502, message: 'Online booking is taking a short break. Please call (425) 845 0045 and we will book you in.' },
   UPSTREAM_AUTH: { status: 502, message: 'Online booking is taking a short break. Please call (425) 845 0045 and we will book you in.' },
@@ -22,7 +22,7 @@ const CODES = {
   UPSTREAM_BUSY: { status: 503, message: 'Our booking calendar is busy right now. Please try again in a minute, or call (425) 845 0045.' },
   BOOKING_PENDING_CONFIRMATION: {
     status: 503,
-    message: "We couldn't confirm your booking yet. Your card has not been charged. The studio will confirm with you shortly, or call (425) 845 0045."
+    message: "We couldn't confirm your booking yet. You have not been charged. The studio will confirm with you shortly, or call (425) 845 0045."
   },
   MISCONFIGURED: { status: 500, message: 'Online booking is not available right now. Please call (425) 845 0045.' }
 };

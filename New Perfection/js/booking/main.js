@@ -6,8 +6,9 @@
 
 import { createApi } from './api.js';
 import {
-  CARD_STYLE, TURNSTILE_THEME, TURNSTILE_URL, buildAppointmentBody, createSubmitGuard, ensureIdempotencyKey, formatMoney,
-  heroPhotoFor, mapError, payGate, renderReview, squareSdkUrl
+  CARD_STYLE, TURNSTILE_THEME, TURNSTILE_URL, WALLET_RESUME_KEY, buildAppointmentBody, buildPaymentRequest, createSubmitGuard,
+  ensureIdempotencyKey, formatMoney, heroPhotoFor, mapError, payGate, readWalletToken, renderReview, restoreAttempt,
+  snapshotAttempt, squareSdkUrl
 } from './checkout.js';
 import { renderActionBar } from './action-bar.js';
 import { buildIcs, confirmedPath, fireConfirmation, renderConfirmation, trackFunnel } from './confirm.js';
@@ -67,7 +68,9 @@ if (app) {
     details: {}, idempotencyKey: null, booking: null
   });
   const guard = createSubmitGuard();
-  const widgets = { card: null, turnstileId: null, turnstileToken: '', turnstileError: false, unavailable: false };
+  const widgets = {
+    card: null, wallets: [], pendingWallet: null, turnstileId: null, turnstileToken: '', turnstileError: false, unavailable: false
+  };
   const deviceTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   const findService = (id) => {
@@ -692,9 +695,122 @@ if (app) {
       }
       await card.attach('#bk-card');
       widgets.card = card;
+      mountWallets(payments, service);
     } catch {
       showUnavailable();
     }
+  }
+
+  // Apple Pay, Google Pay and Cash App Pay sit above the card field. Each one
+  // the browser or account cannot offer throws and simply stays hidden; the
+  // card field always works on its own.
+  async function mountWallets(payments, service) {
+    const box = elements.step.querySelector('#bk-wallets');
+    if (!box) return;
+    const stillHere = () => state.get().step === 4 && box.isConnected;
+    const keep = (wallet) => {
+      if (stillHere()) { widgets.wallets.push(wallet); return true; }
+      try { wallet.destroy?.(); } catch { /* already gone */ }
+      return false;
+    };
+    const reveal = (el) => { el.hidden = false; box.hidden = false; };
+    let request;
+    try {
+      request = payments.paymentRequest(buildPaymentRequest(service.deposit));
+    } catch {
+      return;
+    }
+
+    try {
+      const applePay = await payments.applePay(request);
+      if (keep(applePay)) {
+        const button = box.querySelector('#bk-apple-pay');
+        // Apple requires tokenize() inside the click itself, before any await.
+        button.addEventListener('click', () => {
+          if (!walletGate()) return;
+          submitBooking(() => applePay.tokenize().then(readWalletToken));
+        });
+        reveal(button);
+      }
+    } catch { /* Apple Pay is offered only in Safari on a verified domain. */ }
+
+    try {
+      const googlePay = await payments.googlePay(request);
+      if (keep(googlePay)) {
+        await googlePay.attach('#bk-google-pay', { buttonColor: 'black', buttonSizeMode: 'fill', buttonType: 'long', buttonRadius: 0 });
+        const slot = box.querySelector('#bk-google-pay');
+        slot.addEventListener('click', () => {
+          if (!walletGate()) return;
+          submitBooking(() => googlePay.tokenize().then(readWalletToken));
+        });
+        reveal(slot);
+      }
+    } catch { /* Google Pay is not available in this browser. */ }
+
+    try {
+      const cashAppPay = await payments.cashAppPay(request, { redirectURL: window.location.href });
+      if (keep(cashAppPay)) {
+        // The token arrives as an event: after a QR scan on a computer, or
+        // after the Cash App sends a phone back here (the page reloads and
+        // start() restores this step first).
+        cashAppPay.addEventListener('ontokenization', (event) => {
+          payWithCashApp(readWalletToken(event?.detail?.tokenResult));
+        });
+        await cashAppPay.attach('#bk-cash-app-pay', { shape: 'semiround', width: 'full', size: 'medium' });
+        const slot = box.querySelector('#bk-cash-app-pay');
+        slot.addEventListener('click', saveWalletResume, true);
+        reveal(slot);
+      }
+    } catch { /* Cash App Pay is US-only and needs the seller to be eligible. */ }
+  }
+
+  // Wallet buttons follow the same gate as Pay. Synchronous on purpose:
+  // Apple Pay must open its sheet in the same click.
+  function walletGate() {
+    if (state.get().step !== 4 || guard.busy || guard.locked || widgets.unavailable) return false;
+    if (needsTurnstile() && !widgets.turnstileToken) {
+      syncPay();
+      elements.alert.textContent = 'Completing a quick security check. Please try again in a moment.';
+      return false;
+    }
+    return true;
+  }
+
+  // A Cash App token can arrive before Turnstile has issued its token (right
+  // after the phone comes back). It waits and is sent with the next token.
+  function payWithCashApp(payment) {
+    if (!payment.ok) {
+      if (!payment.silent) showSubmitError({ step: 4, inline: true, message: payment.message, newKey: false });
+      return;
+    }
+    if (state.get().step !== 4 || guard.busy || guard.locked) return;
+    if (needsTurnstile() && !widgets.turnstileToken) {
+      widgets.pendingWallet = payment;
+      syncPay();
+      return;
+    }
+    submitBooking(async () => payment);
+  }
+
+  function flushPendingWallet() {
+    const payment = widgets.pendingWallet;
+    if (!payment || (needsTurnstile() && !widgets.turnstileToken)) return;
+    widgets.pendingWallet = null;
+    submitBooking(async () => payment);
+  }
+
+  function saveWalletResume() {
+    try { window.sessionStorage.setItem(WALLET_RESUME_KEY, snapshotAttempt(state.get())); } catch { /* storage is optional */ }
+  }
+
+  // Read once: a saved attempt is removed whether or not it is still usable.
+  function takeWalletResume(catalog) {
+    let raw = null;
+    try {
+      raw = window.sessionStorage.getItem(WALLET_RESUME_KEY);
+      window.sessionStorage.removeItem(WALLET_RESUME_KEY);
+    } catch { /* storage is optional */ }
+    return raw ? restoreAttempt(raw, catalog) : null;
   }
 
   function showUnavailable() {
@@ -747,7 +863,7 @@ if (app) {
         theme: TURNSTILE_THEME,
         size: 'flexible',
         action: 'booking',
-        callback: (token) => { widgets.turnstileToken = token; widgets.turnstileError = false; syncPay(); },
+        callback: (token) => { widgets.turnstileToken = token; widgets.turnstileError = false; syncPay(); flushPendingWallet(); },
         'expired-callback': () => { widgets.turnstileToken = ''; syncPay(); },
         'error-callback': () => { widgets.turnstileToken = ''; widgets.turnstileError = true; syncPay(); }
       });
@@ -758,8 +874,13 @@ if (app) {
 
   function unmountWidgets() {
     try { widgets.card?.destroy?.(); } catch { /* already gone */ }
+    for (const wallet of widgets.wallets) {
+      try { wallet.destroy?.(); } catch { /* already gone */ }
+    }
     try { if (widgets.turnstileId !== null) window.turnstile?.remove(widgets.turnstileId); } catch { /* already gone */ }
     widgets.card = null;
+    widgets.wallets = [];
+    widgets.pendingWallet = null;
     widgets.turnstileId = null;
     widgets.turnstileToken = '';
     widgets.turnstileError = false;
@@ -925,9 +1046,10 @@ if (app) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  elements.step.addEventListener('submit', async (event) => {
-    if (event.target.id !== 'bk-checkout') return;
-    event.preventDefault();
+  // One booking request for every payment method. getPayment resolves to
+  // { ok, payment } (card or wallet token), { ok: false, message } or
+  // { ok: false, silent: true } when the buyer closed a wallet sheet.
+  async function submitBooking(getPayment) {
     if (state.get().step !== 4) return;
     if (needsTurnstile() && !widgets.turnstileToken) { syncPay(); return; } // No token yet: the server would answer TURNSTILE_FAILED.
     if (!guard.tryStart()) return; // A second click while booking is ignored.
@@ -938,14 +1060,14 @@ if (app) {
     let mapped = null;
     try {
       const service = findService(state.get().serviceId);
-      const card = await tokenizeCard(service);
-      if (!card.ok) {
-        mapped = { step: 4, inline: true, message: card.message, newKey: false };
+      const paid = await getPayment(service);
+      if (!paid.ok) {
+        if (!paid.silent) mapped = { step: 4, inline: true, message: paid.message, newKey: false };
         return;
       }
       const turnstile = widgets.turnstileId !== null ? window.turnstile?.getResponse(widgets.turnstileId) || widgets.turnstileToken : '';
       state.set({ idempotencyKey: ensureIdempotencyKey(state.get().idempotencyKey) });
-      const body = buildAppointmentBody({ ...state.get(), service }, { turnstile, payment: card.payment });
+      const body = buildAppointmentBody({ ...state.get(), service }, { turnstile, payment: paid.payment });
       const result = await api.createAppointment(body);
       if (result.ok) {
         guard.lock();
@@ -967,6 +1089,12 @@ if (app) {
       }
       if (mapped) showSubmitError(mapped);
     }
+  }
+
+  elements.step.addEventListener('submit', (event) => {
+    if (event.target.id !== 'bk-checkout') return;
+    event.preventDefault();
+    submitBooking((service) => tokenizeCard(service));
   });
 
   // Each step pushes `{ step }` onto history so the browser's back button
@@ -1050,6 +1178,16 @@ if (app) {
     }
     hideBanner();
     state.set({ catalog: result.data });
+    const resumed = takeWalletResume(result.data);
+    if (resumed) {
+      // Back from the Cash App on a phone: reopen step 4 so the Cash App Pay
+      // button can hand over its token.
+      state.set(resumed);
+      updateSummary();
+      try { window.history.replaceState({ step: 4 }, '', window.location.href); } catch { /* ignore */ }
+      goTo(4, { push: false });
+      return;
+    }
     const link = resolveDeepLink(parseDeepLink(window.location.search), result.data);
     state.set({ serviceId: link.serviceId, focusGroup: link.group });
     if (link.serviceId) trackFunnel('booking_view_service', { service_id: link.serviceId }, window.gtag);

@@ -73,6 +73,77 @@ export function ensureIdempotencyKey(current, uuid = () => globalThis.crypto.ran
 
 const trimmed = (value) => (typeof value === 'string' ? value.trim() : '');
 
+// Apple Pay, Google Pay and Cash App Pay show this total on their own sheet.
+// It comes from the server quote; the server still charges its own amount.
+export function buildPaymentRequest(deposit) {
+  return {
+    countryCode: 'US',
+    currencyCode: 'USD',
+    total: { amount: formatMoney(deposit?.total_cents).slice(1), label: 'Perfection by Riri deposit' }
+  };
+}
+
+// A wallet tokenize() result becomes the same shape tokenizeCard() returns.
+// A buyer who closes the sheet sees no error; provider text is never shown.
+export function readWalletToken(result) {
+  if (result?.status === 'OK' && typeof result.token === 'string' && result.token) {
+    return { ok: true, payment: { source_id: result.token } };
+  }
+  if (result?.status === 'Cancel' || result?.status === 'Abort') return { ok: false, silent: true };
+  return { ok: false, message: 'The payment was not completed. Please try again or pay by card.' };
+}
+
+// Cash App Pay on a phone leaves the page for the Cash App and comes back to
+// the same URL, which reloads the booking flow. The step-4 choice is kept in
+// sessionStorage (this tab only) for up to 30 minutes and read back once.
+export const WALLET_RESUME_KEY = 'bk-wallet-resume';
+export const WALLET_RESUME_TTL_MS = 30 * 60 * 1000;
+
+export function snapshotAttempt(current, now = Date.now()) {
+  return JSON.stringify({
+    v: 1,
+    saved_at: now,
+    service_id: current.serviceId ?? null,
+    start_at: current.startAt ?? null,
+    start_label: current.startLabel ?? null,
+    week: current.week ?? null,
+    details: current.details ?? null,
+    faq_acknowledged: current.faqAcknowledged === true,
+    idempotency_key: current.idempotencyKey ?? null
+  });
+}
+
+export function restoreAttempt(raw, catalog, now = Date.now()) {
+  let saved;
+  try {
+    saved = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!saved || saved.v !== 1 || typeof saved.saved_at !== 'number') return null;
+  const age = now - saved.saved_at;
+  if (age < 0 || age > WALLET_RESUME_TTL_MS) return null;
+  const service = (catalog?.groups ?? []).flatMap((group) => group.services ?? []).find((item) => item.service_id === saved.service_id);
+  if (!service) return null;
+  const details = saved.details;
+  const filled = (name) => typeof details?.[name] === 'string' && details[name].trim() !== '';
+  if (!['first_name', 'last_name', 'email', 'phone'].every(filled)) return null;
+  if (typeof saved.start_at !== 'string' || !/^\d{4}-\d{2}-\d{2}T/.test(saved.start_at)) return null;
+  if (typeof saved.idempotency_key !== 'string' || !saved.idempotency_key) return null;
+  const week = saved.week && typeof saved.week === 'object' ? saved.week : null;
+  return {
+    serviceId: service.service_id,
+    startAt: saved.start_at,
+    startLabel: typeof saved.start_label === 'string' ? saved.start_label : null,
+    week,
+    weekStart: typeof week?.week_start === 'string' ? week.week_start : null,
+    selectedDate: saved.start_at.slice(0, 10),
+    details,
+    faqAcknowledged: saved.faq_acknowledged === true,
+    idempotencyKey: saved.idempotency_key
+  };
+}
+
 export function buildAppointmentBody(attempt, tokens = {}) {
   const { details = {}, service } = attempt;
   const body = {
@@ -100,9 +171,9 @@ export function buildAppointmentBody(attempt, tokens = {}) {
 const COPY = {
   slotTaken: 'That time was just booked by someone else. Please choose another time — your details are saved.',
   busy: 'Our booking calendar is busy right now. Please try again in a minute, or call (425) 845 0045.',
-  declined: 'Your card was declined. Please try another card.',
-  failed: "We couldn't complete your booking and your card was not charged. Please try again or call (425) 845 0045.",
-  pending: "We couldn't confirm your booking yet. Your card has not been charged. The studio will confirm with you shortly, or call (425) 845 0045.",
+  declined: 'Your payment was declined. Please try another card or payment method.',
+  failed: "We couldn't complete your booking and you were not charged. Please try again or call (425) 845 0045.",
+  pending: "We couldn't confirm your booking yet. You have not been charged. The studio will confirm with you shortly, or call (425) 845 0045.",
   inProgress: 'Your booking is already being processed. Please wait a moment, then try again.',
   network: 'We could not reach the booking calendar. Please check your connection and try again, or call (425) 845 0045.',
   rateLimited: 'Too many attempts. Please wait a few minutes and try again, or call (425) 845 0045.',
@@ -242,7 +313,14 @@ export function renderReview({ service, details = {}, timeLabel = '', turnstile 
 
   const card = deposit.required
     ? '<div class="bk-review-block bk-cinema-card-wrap">'
-      + `<div class="bk-cinema-card-head"><h3 class="bk-review-label">Card deposit &middot; ${formatMoney(deposit.total_cents)}</h3><p class="bk-fine bk-secured">Payment secured by Square.</p></div>`
+      + `<div class="bk-cinema-card-head"><h3 class="bk-review-label">Deposit &middot; ${formatMoney(deposit.total_cents)}</h3><p class="bk-fine bk-secured">Payment secured by Square.</p></div>`
+      // main.js reveals each wallet the browser supports; unsupported ones stay hidden.
+      + '<div class="bk-wallets" id="bk-wallets" hidden>'
+      + '<button type="button" class="bk-wallet bk-apple-pay" id="bk-apple-pay" lang="en" aria-label="Pay with Apple Pay" hidden></button>'
+      + '<div class="bk-wallet" id="bk-google-pay" hidden></div>'
+      + '<div class="bk-wallet" id="bk-cash-app-pay" hidden></div>'
+      + '<p class="bk-wallet-or"><span>or pay with card</span></p>'
+      + '</div>'
       + '<div class="bk-card-field" id="bk-card"></div>'
       + '<p class="bk-field-error" id="bk-card-error" role="alert" hidden></p></div>'
     : '';

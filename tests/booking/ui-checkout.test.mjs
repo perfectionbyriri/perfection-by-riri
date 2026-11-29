@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   SQUARE_SDK_URLS, TURNSTILE_URL, buildAppointmentBody, createSubmitGuard, ensureIdempotencyKey,
-  CARD_STYLE, TURNSTILE_THEME, heroPhotoFor, mapError, payGate, payLabel, renderReview, squareSdkUrl
+  CARD_STYLE, TURNSTILE_THEME, WALLET_RESUME_TTL_MS, buildPaymentRequest, heroPhotoFor, mapError, payGate, payLabel,
+  readWalletToken, renderReview, restoreAttempt, snapshotAttempt, squareSdkUrl
 } from '../../New Perfection/js/booking/checkout.js';
 
 const DEPOSIT = { required: true, deposit_cents: 5000, fee_cents: 0, total_cents: 5000, fee_basis_points: 0 };
@@ -81,13 +82,13 @@ test('PAYMENT_DECLINED is an inline card error and the next card gets a new atte
   assert.equal(mapped.step, 4);
   assert.equal(mapped.focus, 'card');
   assert.equal(mapped.inline, true);
-  assert.equal(mapped.message, 'Your card was declined. Please try another card.');
+  assert.equal(mapped.message, 'Your payment was declined. Please try another card or payment method.');
   assert.equal(mapped.newKey, true);
 });
 
 test('BOOKING_PENDING_CONFIRMATION locks the form with no retry', () => {
   const mapped = mapError({ error: { code: 'BOOKING_PENDING_CONFIRMATION' } });
-  assert.equal(mapped.message, "We couldn't confirm your booking yet. Your card has not been charged. The studio will confirm with you shortly, or call (425) 845 0045.");
+  assert.equal(mapped.message, "We couldn't confirm your booking yet. You have not been charged. The studio will confirm with you shortly, or call (425) 845 0045.");
   assert.equal(mapped.retry, false);
   assert.equal(mapped.locked, true);
   assert.equal(mapped.newKey, false);
@@ -99,9 +100,9 @@ test('a network failure or IN_PROGRESS keeps the same key, so a retry cannot dou
   assert.equal(mapError({ error: { code: 'NETWORK' } }).retry, true);
 });
 
-test('a failure after authorization says the card was not charged', () => {
+test('a failure after authorization says the buyer was not charged', () => {
   const mapped = mapError({ error: { code: 'UPSTREAM_UNAVAILABLE' } });
-  assert.equal(mapped.message, "We couldn't complete your booking and your card was not charged. Please try again or call (425) 845 0045.");
+  assert.equal(mapped.message, "We couldn't complete your booking and you were not charged. Please try again or call (425) 845 0045.");
   assert.equal(mapped.step, 4);
 });
 
@@ -213,11 +214,11 @@ test('the review shows the FAQ confirmation line for a flagged service only', ()
   assert.doesNotMatch(renderReview({ service: lashLift, details, timeLabel: 'Monday, November 23 · 1:00 PM' }), /FAQ/);
 });
 
-test('ATTEMPT_ENDED says the card was not charged and starts a new attempt key', () => {
+test('ATTEMPT_ENDED says the buyer was not charged and starts a new attempt key', () => {
   const mapped = mapError({ error: { code: 'ATTEMPT_ENDED' } });
   assert.equal(mapped.step, 4);
   assert.equal(mapped.newKey, true);
-  assert.match(mapped.message, /card was not charged/);
+  assert.match(mapped.message, /you were not charged/);
 });
 
 test('with Turnstile, the review reserves its space and renders Pay disabled with a waiting hint', () => {
@@ -248,4 +249,66 @@ test('the card form and Turnstile follow the light page theme', () => {
   for (const rule of Object.values(CARD_STYLE)) {
     for (const value of Object.values(rule)) assert.doesNotMatch(String(value), /^#(141312|f4efe8|0b0b0a)$/i);
   }
+});
+
+test('buildPaymentRequest asks the wallets for the server total in dollars, US and USD', () => {
+  assert.deepEqual(buildPaymentRequest(DEPOSIT), {
+    countryCode: 'US', currencyCode: 'USD', total: { amount: '50.00', label: 'Perfection by Riri deposit' }
+  });
+  assert.equal(buildPaymentRequest({ ...DEPOSIT, total_cents: 5150 }).total.amount, '51.50');
+});
+
+test('readWalletToken accepts only an OK token, stays quiet on a cancel and asks again otherwise', () => {
+  assert.deepEqual(readWalletToken({ status: 'OK', token: 'cnon:wallet' }), { ok: true, payment: { source_id: 'cnon:wallet' } });
+  assert.deepEqual(readWalletToken({ status: 'Cancel' }), { ok: false, silent: true });
+  assert.deepEqual(readWalletToken({ status: 'Abort' }), { ok: false, silent: true });
+  const failed = readWalletToken({ status: 'Error', errors: [{ message: 'provider text' }] });
+  assert.equal(failed.ok, false);
+  assert.equal(failed.message, 'The payment was not completed. Please try again or pay by card.');
+  assert.equal(readWalletToken(undefined).ok, false);
+  assert.equal(readWalletToken({ status: 'OK' }).ok, false);
+});
+
+test('the deposit block reserves hidden Apple Pay, Google Pay and Cash App Pay slots above the card field', () => {
+  const html = renderReview({ service: lashLift, details, timeLabel: 'x' });
+  assert.match(html, /<div class="bk-wallets" id="bk-wallets" hidden>/);
+  assert.match(html, /<button type="button" class="bk-wallet bk-apple-pay" id="bk-apple-pay" lang="en" aria-label="Pay with Apple Pay" hidden><\/button>/);
+  assert.match(html, /<div class="bk-wallet" id="bk-google-pay" hidden><\/div>/);
+  assert.match(html, /<div class="bk-wallet" id="bk-cash-app-pay" hidden><\/div>/);
+  assert.match(html, /or pay with card/);
+  assert.ok(html.indexOf('id="bk-wallets"') < html.indexOf('id="bk-card"'));
+  assert.match(html, /Deposit &middot; \$50\.00<\/h3>/);
+  const free = renderReview({ service: shaping, details, timeLabel: 'x' });
+  assert.doesNotMatch(free, /bk-wallets|bk-apple-pay|bk-google-pay|bk-cash-app-pay/);
+});
+
+const CATALOG = { groups: [{ key: 'lash-lift', services: [lashLift] }] };
+const WEEK = { week_start: '2026-11-23', days: [{ date: '2026-11-27', weekday: 'Thursday', slots: [] }] };
+const ATTEMPT_STATE = {
+  serviceId: 'svc_lash_lift', startAt: '2026-11-27T13:00:00-08:00', startLabel: '1:00 PM', week: WEEK,
+  details: { first_name: 'Anna', last_name: 'Smith', email: 'anna@example.com', phone: '4258450045', notes: '', policy_accepted: true },
+  faqAcknowledged: false, idempotencyKey: UUID
+};
+
+test('an attempt saved before the Cash App redirect comes back on the same step-4 choice', () => {
+  const now = 1_800_000_000_000;
+  const raw = snapshotAttempt(ATTEMPT_STATE, now);
+  assert.deepEqual(restoreAttempt(raw, CATALOG, now + 60_000), {
+    serviceId: 'svc_lash_lift', startAt: '2026-11-27T13:00:00-08:00', startLabel: '1:00 PM',
+    week: WEEK, weekStart: '2026-11-23', selectedDate: '2026-11-27',
+    details: ATTEMPT_STATE.details, faqAcknowledged: false, idempotencyKey: UUID
+  });
+});
+
+test('a stale, foreign, malformed or incomplete saved attempt is ignored', () => {
+  const now = 1_800_000_000_000;
+  const raw = snapshotAttempt(ATTEMPT_STATE, now);
+  assert.equal(restoreAttempt(raw, CATALOG, now + WALLET_RESUME_TTL_MS + 1), null);
+  assert.equal(restoreAttempt(raw, CATALOG, now - 1), null);
+  assert.equal(restoreAttempt(raw, { groups: [] }, now), null);
+  assert.equal(restoreAttempt('{not json', CATALOG, now), null);
+  assert.equal(restoreAttempt(null, CATALOG, now), null);
+  assert.equal(restoreAttempt(snapshotAttempt({ ...ATTEMPT_STATE, startAt: null }, now), CATALOG, now), null);
+  assert.equal(restoreAttempt(snapshotAttempt({ ...ATTEMPT_STATE, details: { first_name: 'Anna' } }, now), CATALOG, now), null);
+  assert.equal(restoreAttempt(snapshotAttempt({ ...ATTEMPT_STATE, idempotencyKey: null }, now), CATALOG, now), null);
 });

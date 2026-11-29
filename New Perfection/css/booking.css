@@ -1898,6 +1898,64 @@
   min-height: 90px;
 }
 
+/* Apple Pay, Google Pay and Cash App Pay above the card field (main.js reveals
+   only the wallets this browser can use). Each button is 48px tall. */
+.bk-wallets {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.bk-wallets[hidden],
+.bk-wallet[hidden] {
+  display: none;
+}
+
+.bk-wallet {
+  min-height: 48px;
+  width: 100%;
+}
+
+/* Google Pay fills its slot (buttonSizeMode: fill), so the slot sets the height. */
+#bk-google-pay {
+  height: 48px;
+}
+
+.bk-apple-pay {
+  display: block;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+  -webkit-appearance: -apple-pay-button;
+  -apple-pay-button-type: plain;
+  -apple-pay-button-style: black;
+}
+
+.bk-apple-pay:focus-visible {
+  outline: 2px solid var(--bk-gold-bright);
+  outline-offset: 2px;
+}
+
+.bk-wallet-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 6px 0 0;
+  color: var(--bk-muted);
+  font-size: .8125rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.bk-wallet-or::before,
+.bk-wallet-or::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--bk-line);
+}
+
 .bk-mock-card {
   display: flex;
   flex-direction: column;
