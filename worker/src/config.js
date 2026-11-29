@@ -84,7 +84,11 @@ export function loadConfig(env = {}) {
     turnstileSiteKey: text(env, 'TURNSTILE_SITE_KEY'),
     turnstileSecretKey: text(env, 'TURNSTILE_SECRET_KEY'),
     salonAlertEmail: text(env, 'SALON_ALERT_EMAIL'),
-    alertFromEmail: text(env, 'ALERT_FROM_EMAIL', 'booking-alerts@perfectionbyriri.com')
+    alertFromEmail: text(env, 'ALERT_FROM_EMAIL', 'booking-alerts@perfectionbyriri.com'),
+
+    metaCapiToken: text(env, 'META_CAPI_TOKEN'),
+    metaGraphVersion: text(env, 'META_GRAPH_VERSION', 'v26.0'),
+    metaTestEventCode: text(env, 'META_TEST_EVENT_CODE')
   };
 
   if (!['sandbox', 'production'].includes(config.squareEnvironment)) throw misconfigured('SQUARE_ENVIRONMENT');
