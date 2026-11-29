@@ -63,9 +63,10 @@ export async function sendScheduleEvent(event, { fetch, token, graphVersion, tes
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const body = { data: [event] };
+    // The token goes in the body, never the URL: outbound URLs can reach Workers logs and traces.
+    const body = { data: [event], access_token: token };
     if (testEventCode) body.test_event_code = testEventCode;
-    const url = `https://graph.facebook.com/${graphVersion}/${META_PIXEL_ID}/events?access_token=${encodeURIComponent(token)}`;
+    const url = `https://graph.facebook.com/${graphVersion}/${META_PIXEL_ID}/events`;
     const response = await fetch(url, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: controller.signal
     });

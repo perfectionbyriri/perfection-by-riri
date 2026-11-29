@@ -37,7 +37,7 @@ Meta ads optimize on `Schedule` (paid booking). The studio has few bookings per 
 ## Design (decided)
 
 1. **Pixel events.** In `New Perfection/js/booking/`, the code that calls `trackFunnel('booking_view_service' …)` and `trackFunnel('booking_begin_checkout' …)` also calls the Meta event through `window.fbq` when it is a function, each in its own `try/catch`. `analytics.js` sends `fbq('track', 'Contact')` next to `phone_click`. `fbq` exists only on `perfectionbyriri.com` (the existing gate in `meta-pixel.js`).
-2. **CAPI module** `worker/src/meta-capi.js`: `buildScheduleEvent(...)` (pure) and `sendScheduleEvent(...)` (fetch). POST `https://graph.facebook.com/<META_GRAPH_VERSION>/1864195751687018/events` with `access_token` from secret `META_CAPI_TOKEN`; body `{ data: [event], test_event_code? }`.
+2. **CAPI module** `worker/src/meta-capi.js`: `buildScheduleEvent(...)` (pure) and `sendScheduleEvent(...)` (fetch). POST `https://graph.facebook.com/<META_GRAPH_VERSION>/1864195751687018/events`; body `{ data: [event], access_token, test_event_code? }` (token from secret `META_CAPI_TOKEN`, in the body, never the URL, so it cannot reach Workers logs or traces).
    - `event_name: 'Schedule'`, `event_time` (unix seconds), `event_id` = booking id, `action_source: 'website'`, `event_source_url: 'https://perfectionbyriri.com/book/'`.
    - `user_data`: `em: [sha256(trim+lowercase email)]`, `ph: [sha256(digits, US numbers as 1XXXXXXXXXX)]`, `client_ip_address` (`CF-Connecting-IP`), `client_user_agent`, `fbp`/`fbc` from the request's `_fbp`/`_fbc` cookies when present. Invalid email/phone fields are omitted.
    - `custom_data`: `{ value, currency: 'USD', content_ids: [service_id] }`.
@@ -45,7 +45,7 @@ Meta ads optimize on `Schedule` (paid booking). The studio has few bookings per 
 4. **Gates.** Send only when `ENVIRONMENT=production`, both mock flags are false, and `META_CAPI_TOKEN` is set. Optional var `META_TEST_EVENT_CODE` adds `test_event_code` (owner removes it after the check).
 5. **Failure handling.** One attempt, 3 s timeout (AbortController). Log `meta_capi_sent` / `meta_capi_failed` with booking id and HTTP status only. Never throw into the request.
 6. **Config.** `META_GRAPH_VERSION` var (current stable version, checked at implementation), `META_PIXEL_ID` fixed in code. `.env.example` lists the new keys (an existing test asserts every key `loadConfig` reads is there).
-7. **Privacy** (4 copies, test-enforced): "...your email address and phone number are sent to Google and Meta in hashed form to match the booking to an ad." and "Google Ads conversion tracking and the Meta Pixel measure visits, booking steps and completed bookings".
+7. **Privacy** (4 copies, test-enforced): the Advertising paragraph names booking steps, phone taps, hashed email and phone to Google and Meta, and the IP address, browser details and Meta cookie identifiers sent to Meta (final review, 2026-11-29).
 
 ## Verification
 

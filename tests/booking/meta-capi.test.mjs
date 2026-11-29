@@ -96,10 +96,10 @@ test('sendScheduleEvent posts the event once to the dataset endpoint', async () 
   const r = recorder();
   await sendScheduleEvent(event, { fetch: r.fetch, token: 'tok', graphVersion: 'v26.0', log: r.log });
   assert.equal(r.calls.length, 1);
-  assert.equal(r.calls[0].url, 'https://graph.facebook.com/v26.0/1864195751687018/events?access_token=tok');
+  assert.equal(r.calls[0].url, 'https://graph.facebook.com/v26.0/1864195751687018/events');
   assert.equal(r.calls[0].init.method, 'POST');
   assert.equal(r.calls[0].init.headers['Content-Type'], 'application/json');
-  assert.deepEqual(JSON.parse(r.calls[0].init.body), { data: [event] });
+  assert.deepEqual(JSON.parse(r.calls[0].init.body), { data: [event], access_token: 'tok' });
   assert.deepEqual(r.logs, [['meta_capi_sent', { booking_id: 'bk_1', status: 200 }]]);
 });
 
@@ -143,4 +143,12 @@ test('logs never contain the email, phone or token', async () => {
     const text = JSON.stringify(r.logs);
     for (const leak of ['a@b.co', '4258450045', 'secret-token']) assert.ok(!text.includes(leak), leak);
   }
+});
+
+test('the access token never appears in the request URL', async () => {
+  const event = await buildScheduleEvent(FULL);
+  const r = recorder();
+  await sendScheduleEvent(event, { fetch: r.fetch, token: 'secret-token', graphVersion: 'v26.0', log: r.log });
+  assert.ok(!r.calls[0].url.includes('secret-token'));
+  assert.ok(!r.calls[0].url.includes('access_token'));
 });

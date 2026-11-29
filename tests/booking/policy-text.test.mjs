@@ -73,3 +73,8 @@ test('privacy says hashed contact data goes to Google and Meta, and the pixel me
   assert.match(privacy.main, /sent to Google and Meta in hashed form/);
   assert.match(privacy.main, /visits, booking steps and completed bookings/);
 });
+
+test('privacy names the IP, browser details, Meta cookie identifiers and phone taps sent to Meta', () => {
+  assert.match(privacy.main, /IP address, browser details and Meta cookie identifiers/);
+  assert.match(privacy.main, /taps on our phone number/);
+});
