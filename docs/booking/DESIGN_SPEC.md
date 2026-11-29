@@ -344,7 +344,7 @@ These are chosen from files the live pages already reference, so the site and th
 | `wispy-lashes` | `/images/Lash%20Extensions/lash-extensions-results-155.webp` | 868×560 | `50% 50%` |
 | `lash-refills` | `/images/Lash%20Extensions/lash-extensions.webp` | 600×548 | `50% 50%` |
 | `lash-lift` | `/images/Lash%20Lift/lash-lift.webp` | 736×736 | `50% 40%` |
-| `brows` | `/images/Brow%20Lamination%20%26%20Tint/brow-lamination-tint.webp` | 901×1200 | `50% 35%` |
+| `brows` | `/images/brow-lamination-tint/brow-lamination-tint.webp` | 901×1200 | `50% 35%` |
 | `permanent-makeup` | `/images/PMU%20Services%20Content/powder-brows.webp` | 1200×1200 | `50% 50%` |
 
 Service-level overrides for PMU: Lip blushing uses `/images/PMU%20Services%20Content/lip-blush.webp` (735×695). Eyeliner, lash line and bottom eyeliner use `/images/PMU%20Services%20Content/eyeliner.webp` (1200×1200). Ombre powder eyebrows uses `/images/PMU%20Services%20Content/ombre-brows.webp` (1200×1500).

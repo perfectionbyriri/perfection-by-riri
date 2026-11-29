@@ -144,6 +144,14 @@ test('the CSP lets the Cash App Pay button load in production and leaves Google 
   assert.ok(!Object.values(csp).flat().some((source) => source.includes('pay.google.com')), 'no Google Pay host');
 });
 
+// Cloudflare Web Analytics injects its beacon on every page; without these
+// hosts /book/ logged a CSP error and sent no page views (2026-11-29).
+test('the CSP lets the Cloudflare Web Analytics beacon run on /book/', () => {
+  const csp = cspDirectives(headersFor('/book/*')['content-security-policy']);
+  assert.ok(csp['script-src'].includes('https://static.cloudflareinsights.com'), 'script-src static.cloudflareinsights.com');
+  assert.ok(csp['connect-src'].includes('https://cloudflareinsights.com'), 'connect-src cloudflareinsights.com');
+});
+
 test('CSP allows the Meta Pixel hosts and nothing broader', () => {
   const csp = cspDirectives(headersFor('/book/*')['content-security-policy']);
   assert.ok(csp['script-src'].includes('https://connect.facebook.net'), 'script-src connect.facebook.net');

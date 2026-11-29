@@ -60,9 +60,9 @@
       name: 'Brow lamination &amp; tint',
       note: 'Fuller, defined brows with a soft, natural finish.',
       items: [
-        { image: 'images/Brow%20Lamination%20%26%20Tint/browlamination-results-155.webp', alt: 'Brow lamination and tint result: natural brows on the left, fuller defined brows on the right.', description: 'A fuller, smoothed shape with soft definition.' },
-        { image: 'images/Brow%20Lamination%20%26%20Tint/brow-lamination-tint-results-155.webp', alt: 'Brow lamination and tint result: fuller, defined brows with a soft finish.', description: 'Fuller, defined brows with a soft, natural finish.' },
-        { image: 'images/Brow%20Lamination%20%26%20Tint/browlamination1-results-155.webp', alt: 'Brow lamination and tint result: a fluffed, styled brow shape with defined arches.', description: 'A fluffed, styled shape with defined arches.' }
+        { image: 'images/brow-lamination-tint/browlamination-results-155.webp', alt: 'Brow lamination and tint result: natural brows on the left, fuller defined brows on the right.', description: 'A fuller, smoothed shape with soft definition.' },
+        { image: 'images/brow-lamination-tint/brow-lamination-tint-results-155.webp', alt: 'Brow lamination and tint result: fuller, defined brows with a soft finish.', description: 'Fuller, defined brows with a soft, natural finish.' },
+        { image: 'images/brow-lamination-tint/browlamination1-results-155.webp', alt: 'Brow lamination and tint result: a fluffed, styled brow shape with defined arches.', description: 'A fluffed, styled shape with defined arches.' }
       ]
     }
   };
