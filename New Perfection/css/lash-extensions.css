@@ -12,6 +12,7 @@
    glyphs (U+2192/U+2197/U+2193), which iOS Safari could resolve through Apple
    Color Emoji. The icon scales from the wrapper's font-size, inherits the text
    colour via currentColor, and never intercepts pointer events. */
+.le-page { --le-ease: cubic-bezier(.22, 1, .36, 1); }
 .le-arrow { display: block; width: 1em; height: 1em; pointer-events: none; }
 .le-mobile-hint span { display: inline-flex; align-items: center; gap: 5px; }
 
@@ -49,10 +50,6 @@ html.motion-armed .svc-lash .le-booking { opacity: 0 }
 .le-style-link[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
 .le-style-link[aria-selected="true"] > span:last-child { transform: rotate(45deg); color: var(--ink); }
 .le-style-link[aria-selected="false"] { color: var(--muted); }
-@media (hover: hover) and (pointer: fine) {
-  .le-style-link[aria-selected="false"]:hover { color: var(--gold); }
-  .le-style-link[aria-selected="false"]:hover > span:last-child { color: var(--gold); }
-}
 .le-wispy-note { margin-top: 30px; max-width: 380px; }
 .le-wispy-note > p:last-of-type { margin-top: 10px; font-size: 10px; line-height: 1.9; letter-spacing: .65px; color: var(--muted); }
 .le-profile { position: relative; padding: 28px 36px 12px; background: var(--card); }
@@ -168,6 +165,46 @@ html.motion-armed .svc-lash .le-booking { opacity: 0 }
 }
 @media (min-width: 801px) {
   .le-tabs-ready .le-profiles { min-height: 565px; }
+  /* Style index, Home "signature services" motion: the active row grows a
+     gold rule on the left, slides its text in and fills the arrow circle. */
+  .le-tabs-ready .le-style-link {
+    position: relative;
+    transition: color 500ms var(--le-ease), padding 600ms var(--le-ease);
+  }
+  .le-tabs-ready .le-style-link::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: -1px;
+    width: 2px;
+    background: var(--gold);
+    transform: scaleY(0);
+    transform-origin: top;
+    transition: transform 600ms var(--le-ease);
+  }
+  .le-tabs-ready .le-style-link[aria-selected="true"] { padding-left: 24px; border-bottom-color: var(--line); }
+  .le-tabs-ready .le-style-link[aria-selected="true"]::before { transform: none; }
+  .le-tabs-ready .le-style-link > span:last-child {
+    flex: none;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 42px;
+    height: 42px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    font-size: 15px;
+    transition: transform 600ms var(--le-ease), color 400ms ease, background-color 400ms ease, border-color 400ms ease;
+  }
+  .le-tabs-ready .le-style-link[aria-selected="true"] > span:last-child { transform: rotate(45deg); color: var(--dark); background: #ad8c60; border-color: #ad8c60; }
+  /* Panels share one grid cell and cross-fade (800ms, like the Home stage);
+     the lash illustration settles in as the new panel arrives. */
+  .le-tabs-ready .le-profiles { display: grid; }
+  .le-tabs-ready .le-profile { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity 800ms var(--le-ease), visibility 0s 800ms; }
+  .le-tabs-ready .le-profile.is-active { opacity: 1; visibility: visible; transition: opacity 800ms var(--le-ease), visibility 0s; }
+  .le-tabs-ready .le-lash-study { transform: translateY(10px) scale(.96); transition: transform 1400ms var(--le-ease); }
+  .le-tabs-ready .le-profile.is-active .le-lash-study { transform: none; }
 }
 @media (max-width: 1050px) {
   .le-consultation { gap: 6%; }
@@ -259,6 +296,26 @@ html.motion-armed .svc-lash .le-booking { opacity: 0 }
   .le-style-link small { font-size: 10px; letter-spacing: .8px; margin-top: 6px; transition: color 220ms ease; }
   .le-style-link > span:last-child { font-size: 16px; }
   .le-style-link[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--gold); }
+  /* With JS: the gold underline draws in from the left instead of a colour
+     swap (border stays transparent so the tab height never changes). */
+  .le-tabs-ready .le-style-link { position: relative; }
+  .le-tabs-ready .le-style-link[aria-selected="true"] { border-bottom-color: transparent; }
+  .le-tabs-ready .le-style-link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 2px;
+    background: var(--gold);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 600ms var(--le-ease);
+  }
+  .le-tabs-ready .le-style-link[aria-selected="true"]::after { transform: none; }
+  .le-tabs-ready .le-profile:not(.is-active) { display: none; }
+  .le-tabs-ready .le-profile.is-active { animation: le-panel-in 700ms var(--le-ease) both; }
+  .le-tabs-ready .le-profile.is-active .le-lash-study { animation: le-study-in 1100ms var(--le-ease) both; }
   .le-style-link[aria-selected="true"] small { color: var(--ink); }
   .le-style-link[aria-selected="true"] > span:last-child { color: var(--gold); }
   .le-style-link:active { opacity: .6; }
@@ -332,5 +389,7 @@ html.motion-armed .svc-lash .le-booking { opacity: 0 }
   .le-booking h2 { font-size: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .le-page *, .le-page *::after { transition: none; animation: none; scroll-behavior: auto; }
+  .le-page *, .le-page *::before, .le-page *::after { transition: none; animation: none; scroll-behavior: auto; }
 }
+@keyframes le-panel-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes le-study-in { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
