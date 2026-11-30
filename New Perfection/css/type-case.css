@@ -186,6 +186,14 @@ h2,
   line-height: 1.6;
 }
 
+/* "LASH REMOVAL $30" on the lash extensions page reads as a capital label,
+   like the other service labels (owner request, 2026-11-30). */
+.le-service-foot p.le-removal {
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 1.6px;
+}
+
 .faq-hero-statement { font-size: 14px; }
 
 @media (max-width: 800px) {
