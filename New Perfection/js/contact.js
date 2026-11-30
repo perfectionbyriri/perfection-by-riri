@@ -112,8 +112,8 @@
      rest of the site. */
   if (window.PerfectionPageEntry) {
     window.PerfectionPageEntry.init({
-      headingTargets: '.le-hero-lead, .contact-details-head, .contact-cta-inner',
-      targets: '.le-hero-lead, .le-hero-photo, .le-hero-body, .le-hero-caption, .contact-details-head, .contact-columns, .contact-cta-inner',
+      headingTargets: '.le-hero-lead, .contact-statement, .contact-cta-inner',
+      targets: '.le-hero-lead, .le-hero-photo, .le-hero-body, .le-hero-caption, .contact-statement, .contact-row, .contact-langs, .contact-cta-inner',
       staggerClass: ''
     });
   } else {
