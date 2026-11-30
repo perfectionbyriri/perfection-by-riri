@@ -31,9 +31,11 @@
       clearTimeout(window.__perfectionMotionFallback);
       return;
     }
-    // One language for every page: text comes into focus — from a soft blur to
-    // sharp, with a short rise. Brisk, never slow. Only opacity, transform and
-    // filter animate, and only once per element.
+    // One language for every page: content fades in with a short rise. Brisk,
+    // never slow. Only opacity and transform animate (compositor-only), once
+    // per element. No `filter: blur()`: blurring whole sections forced a full
+    // re-raster on every frame while they revealed during scroll, which caused
+    // desktop scroll freezes (measured 4–8x more raster work, 2026-11-30).
     const motion = {
       ease: 'cubic-bezier(.22,1,.36,1)',
       header: 600,
@@ -44,8 +46,6 @@
       mediaSettle: 1400,
       rise: 16,
       headingRise: 18,
-      blur: 10,
-      textBlur: 6,
       step: 70
     };
     const animations = new Set();
@@ -78,7 +78,7 @@
       if (reducedMotion.matches || !element.animate) { settle(element); return; }
       const animation = element.animate(frames, { duration: duration, delay: delay, easing: easing, fill: 'forwards' });
       animations.add(animation);
-      // Write the final state inline, then drop the held animation (and its filter).
+      // Write the final state inline, then drop the held animation.
       const done = () => { animations.delete(animation); settle(element); animation.cancel(); };
       if (animation.finished && typeof animation.finished.then === 'function') animation.finished.then(done, done);
       else done();
@@ -104,13 +104,13 @@
           const at = delay + index * motion.step;
           if (headline) {
             play(child, [
-              { opacity: 0, transform: 'translateY(' + motion.headingRise + 'px)', filter: 'blur(' + motion.blur + 'px)' },
-              { opacity: 1, transform: 'none', filter: 'blur(0px)' }
+              { opacity: 0, transform: 'translateY(' + motion.headingRise + 'px)' },
+              { opacity: 1, transform: 'none' }
             ], motion.heading, at);
           } else {
             play(child, [
-              { opacity: 0, transform: 'translateY(' + motion.rise / 2 + 'px)', filter: 'blur(' + motion.textBlur + 'px)' },
-              { opacity: 1, transform: 'none', filter: 'blur(0px)' }
+              { opacity: 0, transform: 'translateY(' + motion.rise / 2 + 'px)' },
+              { opacity: 1, transform: 'none' }
             ], motion.section, at);
           }
         });
@@ -131,8 +131,8 @@
         return;
       }
       animated(element, [
-        { opacity: 0, transform: 'translateY(' + motion.rise + 'px)', filter: 'blur(' + motion.textBlur + 'px)' },
-        { opacity: 1, transform: 'none', filter: 'blur(0px)' }
+        { opacity: 0, transform: 'translateY(' + motion.rise + 'px)' },
+        { opacity: 1, transform: 'none' }
       ], motion.section, delay, motion.ease);
     };
 
