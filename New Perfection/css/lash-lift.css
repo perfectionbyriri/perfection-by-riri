@@ -194,6 +194,10 @@ html.motion-armed .svc-lashlift .brow-cta-copy { opacity: 0 }
 @media (hover: hover) and (pointer: fine) {
   .ll-option[aria-selected="false"]:hover { color: var(--gold) }
   .ll-option[aria-selected="false"]:hover > span:last-child { color: var(--gold) }
+  /* With JS on desktop, hover opens the lift (see js/lash-lift.js), so the
+     hovered option turns ink like the Home services list, not gold. */
+  .ll-tabs-ready .ll-option[aria-selected="false"]:hover,
+  .ll-tabs-ready .ll-option[aria-selected="false"]:hover > span:last-child { color: var(--ink) }
 }
 .ll-option[aria-selected="false"]:focus-visible { color: var(--gold) }
 .ll-option[aria-selected="false"]:focus-visible > span:last-child { color: var(--gold) }
@@ -301,4 +305,92 @@ html.motion-armed .svc-lashlift .brow-cta-copy { opacity: 0 }
 }
 @media (max-width:360px) {
   .ll-edit-title { font-size: 38px }
+}
+
+/* Lift choice motion, matching the Home "signature services" list and the
+   Lash Extensions edit. */
+.svc-lashlift { --ll-ease: cubic-bezier(.22, 1, .36, 1) }
+.ll-tabs-ready .ll-detail { display: grid }
+.ll-tabs-ready .ll-profile { grid-area: 1 / 1 }
+.ll-tabs-ready .ll-edit-action { grid-row: 2 }
+@media (min-width:801px) {
+  /* The active option grows a gold rule on the left, slides its text in and
+     fills the arrow circle. */
+  .ll-tabs-ready .ll-option {
+    position: relative;
+    transition: color 500ms var(--ll-ease), border-color 400ms ease
+  }
+  /* The text slides in with a transform, not padding, so the two-line
+     "Lash lift + tinting" label never re-wraps (and the row never changes
+     height) when it becomes active. */
+  .ll-tabs-ready .ll-option > span:first-child { transition: transform 600ms var(--ll-ease) }
+  .ll-tabs-ready .ll-option[aria-selected="true"] > span:first-child { transform: translateX(8px) }
+  .ll-tabs-ready .ll-option::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: -1px;
+    width: 2px;
+    background: var(--gold);
+    transform: scaleY(0);
+    transform-origin: top;
+    transition: transform 600ms var(--ll-ease)
+  }
+  .ll-tabs-ready .ll-option[aria-selected="true"] { border-bottom-color: var(--line) }
+  .ll-tabs-ready .ll-option[aria-selected="true"]::before { transform: none }
+  .ll-tabs-ready .ll-option > span:last-child { transition: transform 600ms var(--ll-ease), color 400ms ease }
+  .ll-tabs-ready .ll-option[aria-selected="true"] > span:last-child { color: var(--gold) }
+}
+/* The arrow circle needs width the two side-by-side labels only have on
+   wide screens; below 1201px the plain arrow stays, so labels wrap exactly
+   as before. */
+@media (min-width:1201px) {
+  .ll-tabs-ready .ll-option > span:last-child {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    font-size: 13px;
+    transition: transform 600ms var(--ll-ease), color 400ms ease, background-color 400ms ease, border-color 400ms ease
+  }
+  .ll-tabs-ready .ll-option[aria-selected="true"] > span:last-child { transform: rotate(45deg); color: var(--dark); background: #ad8c60; border-color: #ad8c60 }
+}
+@media (min-width:801px) {
+  /* Both panels share one grid cell and cross-fade (800ms, like the Home
+     stage). */
+  .ll-tabs-ready .ll-profile { opacity: 0; visibility: hidden; transition: opacity 800ms var(--ll-ease), visibility 0s 800ms }
+  .ll-tabs-ready .ll-profile.is-active { opacity: 1; visibility: visible; transition: opacity 800ms var(--ll-ease), visibility 0s }
+  .ll-tabs-ready .ll-profile h3 { transform: translateY(10px); transition: transform 1200ms var(--ll-ease) }
+  .ll-tabs-ready .ll-profile.is-active h3 { transform: none }
+}
+@media (max-width:800px) {
+  /* Tap: the gold underline draws in from the left and the chosen panel
+     fades in and rises. */
+  .ll-tabs-ready .ll-option { position: relative }
+  .ll-tabs-ready .ll-option[aria-selected="true"] { border-bottom-color: var(--line) }
+  .ll-tabs-ready .ll-option::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--gold);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 600ms var(--ll-ease)
+  }
+  .ll-tabs-ready .ll-option[aria-selected="true"]::after { transform: none }
+  .ll-tabs-ready .ll-option[aria-selected="true"] > span:last-child { color: var(--gold) }
+  .ll-tabs-ready .ll-profile:not(.is-active) { display: none }
+  .ll-tabs-ready .ll-profile.is-active { animation: ll-panel-in 700ms var(--ll-ease) both }
+}
+@keyframes ll-panel-in { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
+@media (prefers-reduced-motion: reduce) {
+  .ll-option, .ll-option::before, .ll-option::after, .ll-option > span:last-child,
+  .ll-option > span:first-child, .ll-profile, .ll-profile h3 { transition: none !important; animation: none !important }
 }
