@@ -67,3 +67,15 @@ Approaches for the maps link:
 - Exact Apple device detection. Use iPhone, iPad or iPod in the user agent, plus a Mac that reports touch points, plus `navigator.platform` beginning with "Mac".
 - Exact spacing and breakpoints. Match the mockup: desktop at 1280px; at 900px and below, a single column.
 - The accessible names of the links, for example "Get directions to Perfection by Riri in Maps".
+
+## Revision — 2026-11-30: Google first, chooser on iPhone/iPad
+
+The owner changed the maps behaviour after variant D shipped (PR #40):
+
+- **Address headline** → the salon's **Google Maps profile**, `https://maps.app.goo.gl/2zzJp92GvUAGifaV8`. This short link resolves to the "Perfection BY RIRI" place, `ftid=0x549005d2bcfa0061:0xcd545224d795e0d4`.
+- **"Get directions"** → a **Google route**: `https://www.google.com/maps/dir/?api=1&destination=Perfection by Riri, <address>`.
+- Both are the HTML `href`s, so they work for no-JS, desktop (including Mac) and Android.
+- **iPhone / iPad** (iPadOS reporting `MacIntel` with touch points included): the owner asked for "Google Maps if installed, otherwise Apple Maps". A website cannot detect installed apps on iOS, and the `comgooglemaps://` fallback trick shows a Safari error. The owner therefore chose a **chooser**: a bottom sheet with **Google Maps** (first, filled) and **Apple Maps**, then Cancel.
+  - Apple place: `https://maps.apple.com/?q=Perfection by Riri&address=<address>`.
+  - Apple route: `https://maps.apple.com/?daddr=<address>&dirflg=d`.
+- **Analytics:** the tap that only opens the chooser carries `aria-haspopup="dialog"` and is not counted. The option the visitor picks fires `directions_click` once.
