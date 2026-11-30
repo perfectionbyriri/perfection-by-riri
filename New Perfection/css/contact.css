@@ -65,114 +65,144 @@
 }
 
 /* --------------------------------------------------------------------------
-   CONTACT & LOCATION · editorial section head, then two columns on hairline
-   dividers (the FAQ column pattern). No cards, no action panels, no shadows.
+   CONTACT & LOCATION · variant D (owner-approved 2026-11-30). The address is
+   the headline (display serif, italic second line, as Home's section titles)
+   and opens a driving route; below, one hairline row: phone, Instagram and a
+   weekly hours strip whose "today" mark is set in LA time by
+   js/contact-details.js. Arrow circles match Home "Choose the detail".
    -------------------------------------------------------------------------- */
-.contact-details { padding: 78px 0 84px }
-.contact-details-head { margin-bottom: 44px; max-width: 760px }
-.contact-details-title {
+.contact-details { padding: 120px 0 130px }
+.contact-statement-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 24px 32px;
+  margin-top: 20px;
+  font-style: normal
+}
+.contact-addr {
   font-family: var(--serif);
   font-weight: 400;
-  font-size: 54px;
-  line-height: 1;
-  letter-spacing: -.8px;
-  margin-top: 16px
+  font-size: clamp(38px,4.6vw,66px);
+  line-height: 1.02;
+  letter-spacing: -1.2px;
+  text-transform: uppercase;
+  color: var(--ink);
+  transition: color 400ms ease
 }
-
-/* Two balanced columns separated by a hairline, like the FAQ service grid. */
-.contact-columns {
-  display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  column-gap: 0;
-  align-items: start;
-  border-top: 1px solid var(--line)
-}
-.contact-column { padding: 40px 30px 26px; min-width: 0 }
-.contact-column:first-child { padding-left: 0 }
-.contact-column:last-child { padding-right: 0 }
-.contact-column + .contact-column { border-left: 1px solid var(--line) }
-.contact-column-title {
-  font-family: var(--serif);
-  
-  font-size: 26px;
-  line-height: 1.12;
-  letter-spacing: -.2px;
-  margin-bottom: 20px;font-weight:550;font-variation-settings:"opsz" 9;
-}
-
-/* Contact rows · pure typographic hierarchy on hairlines, in the editorial
-   family of the service pages' price/service rows (service-pages.css): a
-   small tracked label, a confident serif value and a quiet text link. No
-   icons, no boxes — the value carries the row. */
-.contact-info-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--line)
-}
-.contact-info-item {
-  padding: 30px 0 32px;
-  border-bottom: 1px solid var(--line)
-}
-.contact-info-label {
-  font-size: 10.5px;
+.contact-addr em { font-style: italic }
+.contact-dir {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 11px;
   font-weight: 500;
   letter-spacing: 1.8px;
   text-transform: uppercase;
+  color: var(--ink);
+  white-space: nowrap
+}
+.contact-arrow {
+  flex: none;
+  box-sizing: border-box;
+  width: 46px;
+  height: 46px;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: #6b665d;
+  transition: transform 600ms cubic-bezier(.22,1,.36,1), color 400ms ease, background-color 400ms ease, border-color 400ms ease
+}
+.contact-arrow svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.4 }
+@media (hover:hover) and (pointer:fine) {
+  .contact-addr:hover { color: #7a5e3a }
+  .contact-statement-row:hover .contact-dir .contact-arrow,
+  .contact-cell-link:hover .contact-arrow { color: var(--dark); background: #ad8c60; border-color: #ad8c60; transform: rotate(45deg) }
+}
+.contact-addr:focus-visible,
+.contact-dir:focus-visible,
+.contact-cell-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 6px }
+
+.contact-row {
+  display: grid;
+  grid-template-columns: minmax(0,.9fr) minmax(0,1.15fr) minmax(0,1.6fr);
+  margin-top: 48px;
+  border-top: 1px solid var(--line)
+}
+.contact-cell { min-width: 0; padding: 28px 32px 30px 0; border-right: 1px solid var(--line) }
+.contact-cell + .contact-cell { padding-left: 32px }
+.contact-cell:last-child { padding-right: 0; border-right: 0 }
+.contact-label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 2px;
+  text-transform: uppercase;
   color: var(--muted)
 }
-.contact-info-value {
-  display: block;
-  margin-top: 12px;
+.contact-cell-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-top: 14px;
+  color: var(--ink)
+}
+.contact-cell-value {
+  min-width: 0;
   font-family: var(--serif);
-  
-  font-size: 28px;
-  line-height: 1.28;
-  letter-spacing: .2px;
-  color: var(--ink);
-  font-style: normal;font-weight:550;font-variation-settings:"opsz" 9;
+  font-size: 24px;
+  letter-spacing: -.2px;
+  overflow-wrap: break-word;
+  font-weight: 550;
+  font-variation-settings: "opsz" 9
 }
-/* Value links reuse the service rows' hover exactly: gold, 250ms ease,
-   fine-pointer only (service-pages.css .brow-service-name pattern). */
-.contact-info-value a {
-  display: inline-block;
-  padding-block: 2px;
-  transition: color 250ms ease
-}
-@media (hover:hover) and (pointer:fine) {
-  .contact-info-item:hover .contact-info-value a { color: var(--gold) }
-}
-/* Numeric values follow the site's price convention exactly (styles.css
-   --price-* tokens, service-pages.css .pmu-price-amount): Jost 300 with
-   lining tabular figures — never serif old-style digits. */
-.contact-info-value-numeric {
+/* Numbers follow the site's price convention: Jost 300, lining figures. */
+.contact-cell-value-numeric {
   font-family: var(--price-font);
   font-weight: var(--price-weight);
   font-variant-numeric: var(--price-numeric);
-  font-size: 23px;
-  letter-spacing: 1.2px;
-  line-height: 1.55
+  font-size: 22px;
+  letter-spacing: .4px
 }
-.contact-info-note { margin-top: 10px; font-size: 10.5px; letter-spacing: 1.6px }
-/* The languages line is a sentence, not a label: it stays sentence case and
-   stays visible on every breakpoint (only the duplicate action links hide). */
-.contact-info-languages {
-  margin-top: 12px;
-  font-size: 14px;
-  line-height: 1.55;
-  letter-spacing: .005em;
-  color: var(--muted)
+.contact-hours-top { display: flex; justify-content: space-between; align-items: center; gap: 12px }
+.contact-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+  color: var(--ink)
 }
-.contact-textlink {
-  display: inline-block;
-  padding-block: 3px;
-  color: #7a5e3a;
-  border-bottom: 1px solid #c4b295;
-  transition: color var(--duration-normal) var(--ease-premium), border-color var(--duration-normal) var(--ease-premium)
+.contact-status::before { content: ""; width: 7px; height: 7px; border-radius: 50% ; background: #7f9a6a }
+.contact-status[hidden] { display: none }
+.contact-week {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7,minmax(0,1fr));
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line)
 }
-@media (hover:hover) and (pointer:fine) {
-  .contact-textlink:hover { color: #6e4e28; border-color: #7a5e3a }
+.contact-week li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 0 14px;
+  text-align: center;
+  border-left: 1px solid var(--line)
 }
+.contact-week li:first-child { border-left: 0 }
+.contact-week span { font-size: 10px; font-weight: 500; letter-spacing: 1.6px; text-transform: uppercase; color: var(--muted) }
+.contact-week b { font-weight: 300; font-size: 15px; letter-spacing: .3px; color: var(--ink); font-variant-numeric: lining-nums }
+.contact-week li[data-day="6"] b { color: var(--muted) }
+.contact-week li.is-today span { color: var(--ink) }
+.contact-week li.is-today::after { content: ""; position: absolute; left: 18%; right: 18%; bottom: -1px; height: 2px; background: var(--gold) }
+.contact-langs { margin-top: 26px; font-size: 13px; line-height: 1.7; color: var(--muted) }
 
 /* --------------------------------------------------------------------------
    FINAL BOOKING CTA · simple dark close, matching the FAQ page's "Still have
@@ -218,94 +248,49 @@ html.motion-armed .contact-page .site-header,
 html.motion-armed .contact-page .le-hero-lead,
 html.motion-armed .contact-page .le-hero-body,
 html.motion-armed .contact-page .le-hero-caption,
-html.motion-armed .contact-details-head,
-html.motion-armed .contact-columns,
+html.motion-armed .contact-statement,
+html.motion-armed .contact-row,
+html.motion-armed .contact-langs,
 html.motion-armed .contact-cta-inner { opacity: 0 }
 
 /* --------------------------------------------------------------------------
    Responsive · compact desktop and mobile are art-directed, not a stack.
    -------------------------------------------------------------------------- */
 @media (max-width:1300px) {
-  .contact-details-title { font-size: 48px }
   .contact-cta-title { font-size: 42px }
 }
 
 @media (max-width:800px) {
-  .contact-details { padding: 52px 0 56px }
-  .contact-details-head { margin-bottom: 30px }
-  .contact-details-title { font-size: 36px }
-
-  /* One column, hairline-separated blocks. */
-  .contact-columns { grid-template-columns: minmax(0,1fr) }
-  .contact-column,
-  .contact-column:first-child,
-  .contact-column:last-child { padding: 0 0 26px; border-left: 0 }
-  .contact-column + .contact-column { border-top: 1px solid var(--line); padding-top: 30px }
-  /* Air between the section hairline and the first column title. */
-  .contact-column:first-child { padding-top: 30px }
-  .contact-column-title { font-size: 24px }
-
-  /* Mobile rows · compact two-part structure: the small tracked label on the
-     left, the value right-aligned on the same baseline. The duplicate action
-     links (Call now / View Instagram / Get directions) are hidden — the
-     values themselves carry the same tel:/Instagram/Maps links, so nothing
-     is lost — and each linked row becomes one full-width tap target via the
-     stretched-link ::after. */
-  .contact-info-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: first baseline;
-    flex-wrap: wrap;
-    column-gap: 24px;
-    position: relative;
-    padding: 18px 0
-  }
-  .contact-info-label { flex: 0 0 auto }
-  .contact-info-value {
-    margin-top: 0;
-    font-size: 18px;
-    line-height: 1.45;
-    text-align: right
-  }
-  .contact-info-value-numeric { font-size: 15px; letter-spacing: .8px; line-height: 1.7 }
-  .contact-info-value a {
-    display: inline;
-    padding-block: 0;
-    position: static;
-    /* With the action links hidden, a fine gold underline marks the value
-       itself as the tappable link. */
-    text-decoration: underline;
-    text-decoration-color: #c4b295;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 4px
-  }
-  .contact-info-value a:after {
-    content: '';
-    position: absolute;
-    inset: 0
-  }
-  .contact-info-note { display: none }
-  /* Full-width line under the phone row; it sits above the stretched link so
-     reading it never starts a call. */
-  .contact-info-languages {
-    flex: 0 0 100%;
-    position: relative;
-    z-index: 1;
-    margin-top: 8px;
-    font-size: 13px;
-    text-align: right
-  }
-
   .contact-cta { padding: 62px 0 }
   .contact-cta-title { font-size: 36px }
   .contact-cta-actions { gap: 14px }
   .contact-cta-actions .button { width: 100%; max-width: 360px }
 }
 
+/* Compact desktop: phone and Instagram share the first row, hours run full
+   width below, so no value wraps mid-number or mid-handle. */
+@media (min-width:901px) and (max-width:1150px) {
+  .contact-row { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .contact-cell:nth-child(2) { padding-right: 0; border-right: 0 }
+  .contact-cell-hours { grid-column: 1 / -1; padding-left: 0 !important; border-top: 1px solid var(--line) }
+}
+
+@media (max-width:900px) {
+  .contact-details { padding: 72px 0 80px }
+  .contact-addr { font-size: clamp(28px,9vw,40px); letter-spacing: -.6px }
+  .contact-row { grid-template-columns: minmax(0,1fr); margin-top: 28px }
+  .contact-cell,
+  .contact-cell + .contact-cell { padding: 22px 0 24px; border-right: 0; border-bottom: 1px solid var(--line) }
+  .contact-cell:last-child { border-bottom: 0 }
+  .contact-arrow { width: 40px; height: 40px; padding: 11px }
+}
+
 @media (max-width:540px) {
-  .contact-details-title { font-size: 32px }
-  .contact-column-title { font-size: 22px }
-  .contact-info-value { font-size: 17px }
-  .contact-info-value-numeric { font-size: 14px; letter-spacing: .6px }
+  .contact-week span { font-size: 9px; letter-spacing: 1px }
+  .contact-week b { font-size: 12px }
   .contact-cta-title { font-size: 32px }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-addr, .contact-arrow { transition: none }
 }
