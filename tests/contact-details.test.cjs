@@ -99,3 +99,9 @@ test('today mark and status use Los Angeles time', () => {
   load({ status: status2, now: '2026-12-01T19:00:00Z', nav: ANDROID }); // Tuesday in LA
   assert.equal(status2.textContent, 'Open today');
 });
+
+test('the phone cell is labelled "Call" only (owner request, no "or text")', () => {
+  const html = readFileSync('New Perfection/contact/index.html', 'utf8');
+  assert.match(html, /<p class="contact-label">Call<\/p>/);
+  assert.doesNotMatch(html, /Call or text/i);
+});

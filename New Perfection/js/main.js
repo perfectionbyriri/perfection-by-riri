@@ -612,9 +612,18 @@
       panels.forEach((panel) => panel.classList.toggle('is-active', panel.dataset.panel === key));
       refreshLoopVideos();
     };
+    // Same 120 ms hover-intent delay as the Lash Extensions and Lash Lift
+    // menus, so a mouse crossing the list does not flick through services.
+    // Keyboard focus still opens a service immediately.
+    const HOVER_DELAY = 120;
+    let hoverTimer = 0;
     items.forEach((item) => {
-      item.addEventListener('mouseenter', () => activate(item.dataset.svc));
-      item.addEventListener('focusin', () => activate(item.dataset.svc));
+      item.addEventListener('mouseenter', () => {
+        clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(() => activate(item.dataset.svc), HOVER_DELAY);
+      });
+      item.addEventListener('mouseleave', () => clearTimeout(hoverTimer));
+      item.addEventListener('focusin', () => { clearTimeout(hoverTimer); activate(item.dataset.svc); });
     });
     // Phone: the cards scroll sideways; keep the counter and progress line in step.
     const list = root.querySelector('.home-svc-list');
