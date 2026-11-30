@@ -13,9 +13,10 @@ document.addEventListener('click', (event) => {
   let eventName;
   if (link.hasAttribute('data-booking-url')) eventName = 'booking_click';
   else if (link.getAttribute('href').toLowerCase().startsWith('tel:')) eventName = 'phone_click';
-  // Directions: the Google place link, or any route link marked data-directions
-  // (the contact page builds Apple or Google route URLs per device).
-  else if (link.hasAttribute('data-directions') || link.href.startsWith('https://maps.app.goo.gl/2zzJp92GvUAGifaV8')) eventName = 'directions_click';
+  // Directions: the Google place link, or any map link marked data-directions.
+  // A link that only opens the map chooser (aria-haspopup, iPhone/iPad on the
+  // contact page) is not counted; the Google/Apple option chosen in it is.
+  else if (!link.hasAttribute('aria-haspopup') && (link.hasAttribute('data-directions') || link.href.startsWith('https://maps.app.goo.gl/2zzJp92GvUAGifaV8'))) eventName = 'directions_click';
   if (!eventName) return;
 
   const area = link.closest('header, footer, section, .announcement');

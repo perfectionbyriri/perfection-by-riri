@@ -183,18 +183,18 @@
 
     <!-- CONTACT & LOCATION · variant D (owner-approved 2026-11-30, see
          docs/superpowers/specs/2026-11-30-contact-details-redesign-design.md).
-         The address is the visible headline and, with "Get directions", opens a
-         driving route: js/contact-details.js swaps in Apple Maps on Apple
-         devices; the HTML href is the Google route for everyone else and for
-         no-JS. The section h2 stays for assistive tech and search. -->
+         Google first: the address opens the salon's Google Maps profile and
+         "Get directions" a Google route (the HTML hrefs, also for no-JS). On
+         iPhone / iPad js/contact-details.js shows a Google Maps / Apple Maps
+         chooser instead. The section h2 stays for assistive tech and search. -->
     <section class="contact-details section-light" aria-labelledby="contact-details-title">
       <div class="container">
         <div class="contact-statement">
           <p class="contact-eyebrow">Studio details &middot; Find the studio</p>
           <h2 class="sr-only" id="contact-details-title">Contact &amp; Location</h2>
           <address class="contact-statement-row">
-            <a class="contact-addr" href="https://www.google.com/maps/dir/?api=1&amp;destination=18205%20Alderwood%20Mall%20Pkwy%20A%2C%20Suite%20918%2C%20Lynnwood%2C%20WA%2098037" target="_blank" rel="noopener noreferrer" data-directions aria-label="Get directions to Perfection by Riri, 18205 Alderwood Mall Pkwy A, Suite 918, Lynnwood, WA 98037">18205 Alderwood Mall Pkwy&nbsp;A,<br><em>Suite 918, Lynnwood.</em></a>
-            <a class="contact-dir" href="https://www.google.com/maps/dir/?api=1&amp;destination=18205%20Alderwood%20Mall%20Pkwy%20A%2C%20Suite%20918%2C%20Lynnwood%2C%20WA%2098037" target="_blank" rel="noopener noreferrer" data-directions>Get directions<span class="contact-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M7 17 17 7M9 7h8v8"/></svg></span></a>
+            <a class="contact-addr" href="https://maps.app.goo.gl/2zzJp92GvUAGifaV8" target="_blank" rel="noopener noreferrer" data-directions="place" aria-label="Perfection by Riri, 18205 Alderwood Mall Pkwy A, Suite 918, Lynnwood, WA 98037, open in Google Maps">18205 Alderwood Mall Pkwy&nbsp;A,<br><em>Suite 918, Lynnwood.</em></a>
+            <a class="contact-dir" href="https://www.google.com/maps/dir/?api=1&amp;destination=Perfection%20by%20Riri%2C%2018205%20Alderwood%20Mall%20Pkwy%20A%2C%20Suite%20918%2C%20Lynnwood%2C%20WA%2098037" target="_blank" rel="noopener noreferrer" data-directions="route">Get directions<span class="contact-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M7 17 17 7M9 7h8v8"/></svg></span></a>
           </address>
         </div>
 

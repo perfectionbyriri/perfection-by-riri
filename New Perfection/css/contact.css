@@ -294,3 +294,51 @@ html.motion-armed .contact-cta-inner { opacity: 0 }
 @media (prefers-reduced-motion: reduce) {
   .contact-addr, .contact-arrow { transition: none }
 }
+
+/* --------------------------------------------------------------------------
+   MAP CHOOSER · iPhone / iPad only (js/contact-details.js). A bottom sheet:
+   "Google Maps" first and filled, "Apple Maps" outlined, then Cancel.
+   -------------------------------------------------------------------------- */
+.map-chooser {
+  width: min(100% - 24px, 420px);
+  max-width: none;
+  margin: auto auto 12px;
+  padding: 22px 20px 16px;
+  border: 0;
+  background: var(--ivory);
+  color: var(--ink);
+  box-shadow: 0 -10px 40px rgba(20,20,19,.18)
+}
+.map-chooser::backdrop { background: rgba(13,12,10,.55) }
+.map-chooser-title {
+  margin-bottom: 14px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted)
+}
+.map-chooser-option,
+.map-chooser-cancel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 10px;
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font: 500 12px/1 var(--sans);
+  letter-spacing: 1.8px;
+  text-transform: uppercase
+}
+.map-chooser-primary { background: #ad8c60; border-color: #ad8c60; color: var(--dark) }
+.map-chooser-cancel { border-color: transparent; color: var(--muted) }
+.map-chooser-option:focus-visible,
+.map-chooser-cancel:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px }
+@media (prefers-reduced-motion: no-preference) {
+  .map-chooser[open] { animation: map-chooser-in 260ms cubic-bezier(.22,1,.36,1) }
+}
+@keyframes map-chooser-in { from { transform: translateY(24px); opacity: 0 } to { transform: none; opacity: 1 } }
