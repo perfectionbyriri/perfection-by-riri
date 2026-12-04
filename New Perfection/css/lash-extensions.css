@@ -27,7 +27,7 @@ html.motion-armed .svc-lash .le-questions,
 html.motion-armed .svc-lash .le-booking { opacity: 0 }
 .le-page summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 5px; }
 .le-page summary { cursor: pointer; touch-action: manipulation; }
-.le-page :is(section, article, details) { scroll-margin-top: 32px; }
+.le-page :is(section, article, details, .le-profile) { scroll-margin-top: 32px; }
 
 /* Hero base rules come from css/service-hero.css (shared source of truth).
    Only the Lash Extensions art direction and the hero CTA link are page-specific. */
