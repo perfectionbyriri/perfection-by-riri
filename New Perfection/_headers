@@ -8,3 +8,13 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), usb=()
+
+# Browser caching for photos, video posters/clips and fonts. These files are
+# otherwise served with max-age=0 and re-validated on every visit. Seven days
+# (not a year) because file names carry no content hash: a replaced image under
+# the same name reaches returning visitors within a week at most. CSS, JS and
+# HTML keep the default revalidation so a deploy never mixes old and new code.
+/images/*
+  Cache-Control: public, max-age=604800
+/videos/*
+  Cache-Control: public, max-age=604800
