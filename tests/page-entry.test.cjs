@@ -50,3 +50,42 @@ test('reveal still fades and rises sections and headings', () => {
   const frames = run();
   assert.ok(frames.some(f => f.opacity === 0 && /translateY\(/.test(f.transform || '')), 'expected a fade-and-rise keyframe');
 });
+
+/* Forced reflow (Lighthouse, PMU 2026-12-06, 47 ms at page-entry.js:142):
+   reading getBoundingClientRect() between reveal() calls makes the browser
+   recompute layout for every target. All reads must happen before any
+   reveal animation starts. */
+test('initial pass reads every target position before starting any reveal', () => {
+  const log = [];
+  const makeEl = (name, top) => ({
+    tagName: 'SECTION', className: 'block', children: [], style: {},
+    matches: () => false, closest: () => null, querySelector: () => null,
+    getBoundingClientRect: () => { log.push('read ' + name); return { top, bottom: top + 100 }; },
+    classList: { contains: () => false },
+    animate() { log.push('animate ' + name); return { finished: { then() {} }, cancel() {}, finish() {} }; }
+  });
+  // Three targets above the 70% line (revealed at once) and one below (observed).
+  const targets = [makeEl('a', 0), makeEl('b', 100), makeEl('c', 200), makeEl('d', 2000)];
+  const header = { style: {}, animate() { return { finished: { then() {} }, cancel() {}, finish() {} }; } };
+  class Element {}
+  Element.prototype.animate = () => {};
+  const observed = [];
+  const window = { matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {}, innerWidth: 1440, innerHeight: 900 };
+  runInNewContext(source, {
+    window, Element, clearTimeout() {},
+    IntersectionObserver: class { observe(el) { observed.push(el); } unobserve() {} disconnect() {} },
+    document: {
+      documentElement: { classList: { contains: () => true, remove() {} } },
+      addEventListener() {},
+      querySelector: sel => (sel === '.site-header' ? header : null),
+      querySelectorAll: () => targets
+    }
+  });
+  window.IntersectionObserver = true;
+  window.PerfectionPageEntry.init({ targets: '.block' });
+  const lastRead = log.map(e => e.startsWith('read')).lastIndexOf(true);
+  const firstAnimate = log.findIndex(e => e.startsWith('animate'));
+  assert.ok(firstAnimate > -1, 'expected targets above the fold to be revealed');
+  assert.ok(lastRead < firstAnimate, 'reads interleaved with reveals: ' + log.join(', '));
+  assert.deepEqual(observed, [targets[3]], 'only the target below the fold is observed');
+});

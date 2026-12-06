@@ -150,9 +150,16 @@
           reveal(element, delay);
         });
       }, { rootMargin: '0px 0px -10% 0px', threshold: .1 });
-      targets.forEach((element) => {
+      // Read every position first, then start animations: interleaving reads
+      // with reveal() forced a fresh layout per element (Lighthouse "Forced
+      // reflow", 47 ms on PMU).
+      const viewportHeight = window.innerHeight;
+      const later = Array.prototype.map.call(targets, (element) => {
         const box = element.getBoundingClientRect();
-        if (compact ? box.bottom > 0 : box.top >= window.innerHeight * 0.7) reveals.observe(element);
+        return compact ? box.bottom > 0 : box.top >= viewportHeight * 0.7;
+      });
+      targets.forEach((element, index) => {
+        if (later[index]) reveals.observe(element);
         else reveal(element, 0);
       });
       reducedMotion.addEventListener('change', () => {
