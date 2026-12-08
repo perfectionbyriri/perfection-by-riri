@@ -78,3 +78,8 @@ test('privacy names the IP, browser details, Meta cookie identifiers and phone t
   assert.match(privacy.main, /IP address, browser details and Meta cookie identifiers/);
   assert.match(privacy.main, /taps on our phone number/);
 });
+
+test('privacy says Meta receives the hashed name and country and that the ad click id is kept for 90 days', () => {
+  assert.match(privacy.main, /Meta also receives your first and last name and country in hashed form/);
+  assert.match(privacy.main, /Meta ad click identifier in a cookie for up to 90 days/);
+});

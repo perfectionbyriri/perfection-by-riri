@@ -6,12 +6,16 @@
 //   GET  /api/booking/catalog
 //   GET  /api/booking/slots?service_id=&week_start=
 //   POST /api/booking/appointments
+//   POST /api/meta/click   (Meta ad click id cookie, meta-capi.js)
 // Any other /api/* path is a JSON 404.
 
 import sourceMeta from '../config/services-meta.json' with { type: 'json' };
 import { createAlerts } from './alerts.js';
 import { createAppointmentService } from './appointments.js';
-import { buildScheduleEvent, capiEnabled, sendScheduleEvent } from './meta-capi.js';
+import {
+  CLICK_COOKIE, FBCLID_PATTERN, buildScheduleEvent, capiEnabled, clickCookieHeader, clickCookieValue, readCookie,
+  sendScheduleEvent
+} from './meta-capi.js';
 import { createCatalogService, metaForMock } from './catalog.js';
 import { loadConfig } from './config.js';
 import { createCustomerResolver, syncCustomerIndex } from './customers.js';
@@ -98,6 +102,7 @@ export function buildApp(env = {}, deps = {}) {
         const event = await buildScheduleEvent({
           bookingId, serviceId: body.service_id, valueCents: result.deposit.total_cents,
           email: body.customer?.email, phone: body.customer?.phone,
+          firstName: body.customer?.first_name, lastName: body.customer?.last_name,
           ip: request.headers.get('CF-Connecting-IP'), userAgent: request.headers.get('User-Agent'),
           cookieHeader: request.headers.get('Cookie'), now: now()
         });
@@ -223,6 +228,21 @@ export function buildApp(env = {}, deps = {}) {
       const { status, body: result } = await stack(scenarioFor(request)).appointments.create(body);
       if (status === 201) scheduleMetaEvent(request, body, result, ctx);
       return json(result, status, { 'Cache-Control': 'no-store' });
+    }
+
+    // Keeps the Meta ad click id in a server-set HttpOnly cookie: Safari caps
+    // the pixel's script-written _fbc at 7 days, which can drop the ad before
+    // a later booking. Only the cookie is set; nothing is stored or logged.
+    if (route === 'POST /api/meta/click') {
+      if (!config.allowedOrigins.includes(request.headers.get('Origin') ?? '')) throw new BookingError('FORBIDDEN_ORIGIN');
+      if (!(await rateLimiter('get', ip))) throw new BookingError('RATE_LIMITED', { retryAfterSeconds: 60 });
+      const body = await readJsonBody(request);
+      const fbclid = body?.fbclid;
+      if (typeof fbclid !== 'string' || !FBCLID_PATTERN.test(fbclid)) {
+        throw new BookingError('VALIDATION_FAILED', { fields: { fbclid: 'Invalid click id.' } });
+      }
+      const value = clickCookieValue({ fbclid, existing: readCookie(request.headers.get('Cookie'), CLICK_COOKIE), now: now() });
+      return new Response(null, { status: 204, headers: { 'Set-Cookie': clickCookieHeader(value), 'Cache-Control': 'no-store' } });
     }
 
     throw new BookingError('NOT_FOUND');

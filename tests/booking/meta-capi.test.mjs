@@ -1,13 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  META_PIXEL_ID, buildScheduleEvent, capiEnabled, normalizePhoneForMeta, readCookie, sendScheduleEvent, sha256Hex
+  CLICK_COOKIE, META_PIXEL_ID, buildScheduleEvent, capiEnabled, normalizeNameForMeta, normalizePhoneForMeta, readCookie,
+  sendScheduleEvent, sha256Hex
 } from '../../worker/src/meta-capi.js';
 import { loadConfig } from '../../worker/src/config.js';
 
 const NOW = new Date('2026-11-29T20:00:00Z');
 const FULL = {
   bookingId: 'bk_1', serviceId: 'svc_x', valueCents: 5000, email: '  A@B.co ', phone: '(425) 845-0045',
+  firstName: ' Anna ', lastName: "O'Brien-Smith",
   ip: '203.0.113.7', userAgent: 'Mozilla/5.0 test', cookieHeader: 'a=1; _fbp=fb.1.123.456; _fbc=fb.1.9.abc', now: NOW
 };
 
@@ -44,6 +46,9 @@ test('buildScheduleEvent builds the Schedule event with hashed contact data', as
     user_data: {
       em: [await sha256Hex('a@b.co')],
       ph: [await sha256Hex('14258450045')],
+      fn: [await sha256Hex('anna')],
+      ln: [await sha256Hex('obriensmith')],
+      country: [await sha256Hex('us')],
       client_ip_address: '203.0.113.7',
       client_user_agent: 'Mozilla/5.0 test',
       fbp: 'fb.1.123.456',
@@ -54,10 +59,35 @@ test('buildScheduleEvent builds the Schedule event with hashed contact data', as
 });
 
 test('missing cookies, user agent, IP and invalid contacts are omitted, not sent empty', async () => {
-  const event = await buildScheduleEvent({ ...FULL, email: 'nope', phone: '123', ip: null, userAgent: null, cookieHeader: null });
-  for (const key of ['em', 'ph', 'client_ip_address', 'client_user_agent', 'fbp', 'fbc']) {
+  const event = await buildScheduleEvent({
+    ...FULL, email: 'nope', phone: '123', firstName: ' - ', lastName: undefined, ip: null, userAgent: null, cookieHeader: null
+  });
+  for (const key of ['em', 'ph', 'fn', 'ln', 'country', 'client_ip_address', 'client_user_agent', 'fbp', 'fbc']) {
     assert.ok(!(key in event.user_data), key);
   }
+});
+
+test('normalizeNameForMeta keeps lowercase letters only, accents included', () => {
+  assert.equal(normalizeNameForMeta(' Anna '), 'anna');
+  assert.equal(normalizeNameForMeta("O'Brien-Smith"), 'obriensmith');
+  assert.equal(normalizeNameForMeta('Mary Ann'), 'maryann');
+  assert.equal(normalizeNameForMeta('José'), 'josé');
+  assert.equal(normalizeNameForMeta('Jose\u0301'), 'josé');
+  assert.equal(normalizeNameForMeta(' . '), null);
+  assert.equal(normalizeNameForMeta(null), null);
+});
+
+test('country is sent only with a valid US phone, because the form accepts US numbers only', async () => {
+  const event = await buildScheduleEvent({ ...FULL, phone: '123' });
+  assert.ok(!('country' in event.user_data));
+});
+
+test('fbc falls back to the server-set click cookie when the pixel cookie is missing', async () => {
+  assert.equal(CLICK_COOKIE, 'pbr_fbc');
+  const fallback = await buildScheduleEvent({ ...FULL, cookieHeader: '_fbp=fb.1.123.456; pbr_fbc=fb.1.8.server' });
+  assert.equal(fallback.user_data.fbc, 'fb.1.8.server');
+  const both = await buildScheduleEvent({ ...FULL, cookieHeader: '_fbc=fb.1.9.pixel; pbr_fbc=fb.1.8.server' });
+  assert.equal(both.user_data.fbc, 'fb.1.9.pixel');
 });
 
 test('capiEnabled only in production with real services and a token', () => {
