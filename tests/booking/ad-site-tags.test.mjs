@@ -62,14 +62,18 @@ test('the inline Google tag in book/index.html is unchanged', () => {
 
 // Review fix: preview hosts and `wrangler dev` must not send events to the live
 // dataset or Ads account. Same rule as the inline GA4 tag in book/index.html.
-function runScript(file, hostname) {
+function runScript(file, hostname, { search = '', fetch } = {}) {
   const gtagCalls = [];
+  const fetchCalls = [];
   const head = { appendChild() {} };
   const document = { head, getElementsByTagName: () => [], createElement: () => ({}), addEventListener() {} };
-  const window = { location: { hostname }, gtag: (...args) => gtagCalls.push(args) };
-  const context = vm.createContext({ window, document, location: window.location });
+  const window = {
+    location: { hostname, search }, gtag: (...args) => gtagCalls.push(args),
+    fetch: fetch ?? ((...args) => { fetchCalls.push(args); return Promise.resolve({}); })
+  };
+  const context = vm.createContext({ window, document, location: window.location, JSON });
   vm.runInContext(read(file), context);
-  return { window, gtagCalls };
+  return { window, gtagCalls, fetchCalls };
 }
 
 test('meta-pixel.js runs only on perfectionbyriri.com', () => {
@@ -80,6 +84,29 @@ test('meta-pixel.js runs only on perfectionbyriri.com', () => {
   assert.equal(JSON.stringify(live.fbq.queue.map((args) => Array.from(args))), JSON.stringify([['init', '1864195751687018'], ['track', 'PageView']]));
 });
 
+// Server-set click cookie (docs/superpowers/specs/2026-12-08-meta-click-id-design.md).
+test('meta-pixel.js posts a Meta ad click id to /api/meta/click, once, live site only', () => {
+  const live = runScript('js/meta-pixel.js', 'perfectionbyriri.com', { search: '?utm_source=fb&fbclid=IwAR0abc_DEF-123&x=1' });
+  assert.equal(live.fetchCalls.length, 1);
+  const [url, init] = live.fetchCalls[0];
+  assert.equal(url, '/api/meta/click');
+  assert.equal(init.method, 'POST');
+  assert.equal(init.credentials, 'same-origin');
+  assert.equal(init.keepalive, true);
+  assert.equal(init.headers['Content-Type'], 'application/json');
+  assert.equal(init.body, JSON.stringify({ fbclid: 'IwAR0abc_DEF-123' }));
+
+  assert.equal(runScript('js/meta-pixel.js', 'perfectionbyriri.com', { search: '?utm_source=fb' }).fetchCalls.length, 0);
+  assert.equal(runScript('js/meta-pixel.js', 'perfectionbyriri.com', { search: '?fbclid=a%20b' }).fetchCalls.length, 0);
+  assert.equal(runScript('js/meta-pixel.js', 'localhost', { search: '?fbclid=IwAR0abc' }).fetchCalls.length, 0);
+});
+
+test('a failing click post never breaks the pixel', () => {
+  const rejecting = runScript('js/meta-pixel.js', 'perfectionbyriri.com', { search: '?fbclid=IwAR0abc', fetch: () => Promise.reject(new Error('offline')) });
+  assert.equal(JSON.stringify(rejecting.window.fbq.queue.map((args) => Array.from(args))), JSON.stringify([['init', '1864195751687018'], ['track', 'PageView']]));
+  const throwing = runScript('js/meta-pixel.js', 'perfectionbyriri.com', { search: '?fbclid=IwAR0abc', fetch: () => { throw new Error('blocked'); } });
+  assert.equal(typeof throwing.window.fbq, 'function');
+});
 
 // Meta Contact on tel: clicks (docs/superpowers/specs/2026-11-29-meta-funnel-capi-design.md).
 function runAnalyticsClick(href, { withGtag = true } = {}) {

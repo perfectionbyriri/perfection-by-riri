@@ -67,6 +67,18 @@ test('confirmed captured booking hands one Schedule to waitUntil', async () => {
   assert.deepEqual(sent[0].custom_data, { value: 50, currency: 'USD', content_ids: ['svc_lash_lift'] });
   assert.equal(sent[0].user_data.em.length, 1);
   assert.equal(sent[0].user_data.ph.length, 1);
+  assert.equal(sent[0].user_data.fn.length, 1);
+  assert.equal(sent[0].user_data.ln.length, 1);
+  assert.equal(sent[0].user_data.country.length, 1);
+});
+
+test('the server-set click cookie reaches the Schedule as fbc', async () => {
+  const { app, sent } = setup();
+  const { pending, ctx } = context();
+  const response = await app.fetch(post(BODY, { Cookie: 'pbr_fbc=fb.1.1765224000000.IwAR0abc' }), ctx);
+  assert.equal(response.status, 201);
+  await Promise.all(pending);
+  assert.equal(sent[0].user_data.fbc, 'fb.1.1765224000000.IwAR0abc');
 });
 
 test('the 201 is returned before the sender resolves', async () => {
